@@ -35,3 +35,6 @@ relay/phone-app-origin.*
 .ralph
 ralph.yml
 WATCHDOG.yml
+
+# Journal of a relay run by a process supervisor
+logs/
