@@ -18,7 +18,13 @@ export interface DevicePushPolicy {
   snoozed: boolean;
   snooze_until?: string;
   update_once: boolean;
+  delivery?: PushDelivery;
+  ntfy_url?: string;
+  ntfy_topic?: string;
 }
+
+/** How a device hears events: through the browser (web-push) or our own ntfy server. */
+export type PushDelivery = 'browser' | 'ntfy';
 
 export interface NotificationPolicyScope {
   relay_id: string;

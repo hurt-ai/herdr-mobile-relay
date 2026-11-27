@@ -11,6 +11,7 @@
     type NotificationPlatformInfo,
     type NotificationPolicyScope,
     type PushCategory,
+    type PushDelivery,
     type PushPolicyChange,
     type PushTestRequest,
     type PushTestState,
@@ -51,6 +52,8 @@
   let localPolicies = $state<Record<string, DevicePushPolicy>>({});
   let saving = $state(false);
   let policyError = $state('');
+  // An ntfy choice not yet saved: address and topic are typed before the relay can accept them.
+  let ntfyDrafts = $state<Record<string, { url: string; topic: string }>>({});
 
   const selectedScope = $derived.by(() => {
     const exact = scopes.find(scope => pushPolicyScopeKey(scope.relay_id, scope.device_id) === selectedKey);
@@ -65,6 +68,14 @@
   const selectedTestState = $derived<PushTestState>((selectedScope
     ? testStates[selectedScope.relay_id]
     : undefined) || { status: 'idle' });
+  const ntfyDraft = $derived(ntfyDrafts[effectiveSelectedKey] || null);
+  const chosenDelivery = $derived<PushDelivery>(ntfyDraft ? 'ntfy' : selectedPolicy?.delivery || 'browser');
+  const ntfyForm = $derived(ntfyDraft || (selectedPolicy?.delivery === 'ntfy'
+    ? { url: selectedPolicy.ntfy_url || '', topic: selectedPolicy.ntfy_topic || '' }
+    : null));
+  const ntfyReady = $derived(Boolean(ntfyDraft && ntfyDraft.url.trim() && ntfyDraft.topic.trim()));
+  // Events reach a device through ntfy without any browser subscription, so its settings matter too.
+  const showPolicy = $derived(deliveryEnabled || selectedPolicy?.delivery === 'ntfy');
   const blocked = $derived(!platform.supports_push || platform.permission === 'denied');
   const deliveryHint = $derived.by(() => {
     if (!platform.supports_push) return 'This browser cannot receive push notifications.';
@@ -96,6 +107,45 @@
     } finally {
       saving = false;
     }
+  }
+
+  function withoutDraft<T>(drafts: Record<string, T>, key: string): Record<string, T> {
+    const rest = { ...drafts };
+    delete rest[key];
+    return rest;
+  }
+
+  function chooseDelivery(delivery: PushDelivery): void {
+    if (!selectedPolicy) return;
+    const key = effectiveSelectedKey;
+    if (delivery === 'ntfy') {
+      ntfyDrafts = {
+        ...ntfyDrafts,
+        [key]: { url: selectedPolicy.ntfy_url || '', topic: selectedPolicy.ntfy_topic || '' },
+      };
+      return;
+    }
+    ntfyDrafts = withoutDraft(ntfyDrafts, key);
+    if (selectedPolicy.delivery === 'ntfy') applyPolicy({ ...selectedPolicy, delivery: 'browser' });
+  }
+
+  function editNTFY(field: 'url' | 'topic', event: Event): void {
+    const key = effectiveSelectedKey;
+    const draft = ntfyDrafts[key] || ntfyForm;
+    if (!draft) return;
+    ntfyDrafts = { ...ntfyDrafts, [key]: { ...draft, [field]: (event.currentTarget as HTMLInputElement).value } };
+  }
+
+  async function saveNTFY(): Promise<void> {
+    if (!selectedPolicy || !ntfyDraft || !ntfyReady) return;
+    const key = effectiveSelectedKey;
+    await applyPolicy({
+      ...selectedPolicy,
+      delivery: 'ntfy',
+      ntfy_url: ntfyDraft.url.trim(),
+      ntfy_topic: ntfyDraft.topic.trim(),
+    });
+    if (!policyError) ntfyDrafts = withoutDraft(ntfyDrafts, key);
   }
 
   function changeCategory(category: PushCategory, checked: boolean): void {
@@ -149,16 +199,35 @@
   >{deliveryEnabled ? 'Stop Push Notifications' : 'Enable Push Notifications'}</Button>
   <p class="hint" role="status">{deliveryHint}</p>
 
-  {#if deliveryEnabled}
-    {#if scopes.length > 0 && selectedScope && selectedPolicy}
-      <label class="field-label scope-label" for="notification-scope">Relay and device</label>
-      <select id="notification-scope" value={effectiveSelectedKey} onchange={chooseScope} disabled={busy || saving}>
-        {#each scopes as scope (pushPolicyScopeKey(scope.relay_id, scope.device_id))}
-          <option value={pushPolicyScopeKey(scope.relay_id, scope.device_id)}>
-            {scope.relay_label} — {scope.device_label}{scope.current_device ? ' (this device)' : ''}
-          </option>
-        {/each}
-      </select>
+  {#if scopes.length > 0 && selectedScope && selectedPolicy}
+    <label class="field-label scope-label" for="notification-scope">Relay and device</label>
+    <select id="notification-scope" value={effectiveSelectedKey} onchange={chooseScope} disabled={busy || saving}>
+      {#each scopes as scope (pushPolicyScopeKey(scope.relay_id, scope.device_id))}
+        <option value={pushPolicyScopeKey(scope.relay_id, scope.device_id)}>
+          {scope.relay_label} — {scope.device_label}{scope.current_device ? ' (this device)' : ''}
+        </option>
+      {/each}
+    </select>
+
+    <fieldset class="delivery" aria-label="Delivery" disabled={busy || saving}>
+      <label><input type="radio" name="push-delivery" value="browser" checked={chosenDelivery === 'browser'} onchange={() => chooseDelivery('browser')} /> Browser</label>
+      <label><input type="radio" name="push-delivery" value="ntfy" checked={chosenDelivery === 'ntfy'} onchange={() => chooseDelivery('ntfy')} /> Our server (ntfy)</label>
+    </fieldset>
+    {#if ntfyForm}
+      <div class="ntfy">
+        <label>
+          ntfy server address
+          <input type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://ntfy.example" value={ntfyForm.url} oninput={event => editNTFY('url', event)} disabled={busy || saving} />
+        </label>
+        <label>
+          ntfy topic
+          <input type="password" autocomplete="off" spellcheck="false" value={ntfyForm.topic} oninput={event => editNTFY('topic', event)} disabled={busy || saving} />
+        </label>
+        <Button size="sm" disabled={busy || saving || !ntfyReady} onclick={() => void saveNTFY()}>Save delivery</Button>
+      </div>
+    {/if}
+
+    {#if showPolicy}
 
       <fieldset aria-label="Notification categories" disabled={busy || saving}>
         {#each CONFIGURABLE_CATEGORIES as category (category)}
@@ -220,9 +289,9 @@
         {/if}
       </div>
       <p class="hint" aria-live="polite">{testMessage}</p>
-    {:else}
-      <p class="hint">No paired notification device is available.</p>
     {/if}
+  {:else if deliveryEnabled}
+    <p class="hint">No paired notification device is available.</p>
   {/if}
 
   {#if platform.platform === 'ios' && !platform.installed}
@@ -262,6 +331,10 @@
   .grid select { margin-top: .3rem; }
   .test-row { display: flex; align-items: center; gap: .7rem; margin-top: .9rem; }
   .test-row .hint { margin: 0; }
+  .delivery { display: flex; gap: 1rem; margin-top: .9rem; font-size: .82rem; }
+  .ntfy { display: grid; gap: .55rem; margin-top: .6rem; }
+  .ntfy label { display: block; font-size: .78rem; font-weight: 650; }
+  .ntfy input { display: block; width: 100%; margin-top: .3rem; }
   .guidance { border-top: 1px solid var(--border); margin-top: .9rem; padding-top: .9rem; }
   .guidance ol { font-size: .8rem; line-height: 1.5; margin: .35rem 0 .5rem; padding-left: 1.35rem; }
 </style>

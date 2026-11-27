@@ -296,6 +296,9 @@ export async function sendPushPolicy(relayId: string, policy: DevicePushPolicy):
     snooze_until,
     snoozed,
     update_once,
+    delivery,
+    ntfy_url,
+    ntfy_topic,
   } = policy;
   await relayStore.sendCommand(relayId, {
     type: 'push_policy_set',
@@ -306,6 +309,7 @@ export async function sendPushPolicy(relayId: string, policy: DevicePushPolicy):
       snoozed,
       update_once,
       ...(snooze_until ? { snooze_until } : {}),
+      ...(delivery ? { delivery, ntfy_url: ntfy_url || '', ntfy_topic: ntfy_topic || '' } : {}),
     },
   });
 }

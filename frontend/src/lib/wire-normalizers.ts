@@ -125,6 +125,9 @@ export function normalizePushPolicy(value: unknown): DevicePushPolicy | null {
   policy.update_once = record.update_once !== false;
   const snoozeUntil = String(record.snooze_until || '');
   if (snoozeUntil && Number.isFinite(Date.parse(snoozeUntil))) policy.snooze_until = snoozeUntil;
+  if (record.delivery === 'ntfy' || record.delivery === 'browser') policy.delivery = record.delivery;
+  if (typeof record.ntfy_url === 'string') policy.ntfy_url = record.ntfy_url;
+  if (typeof record.ntfy_topic === 'string') policy.ntfy_topic = record.ntfy_topic;
   return policy;
 }
 
