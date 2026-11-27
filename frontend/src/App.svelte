@@ -265,7 +265,7 @@
     const stopUpdates = initializeAppUpdates();
     const stopSecurity = initializeDeviceSecurity();
     const stopRouter = initializeRouter();
-    const stopAgentRoute = followInitialAgentSession(agents);
+    const stopAgentRoute = followInitialAgentSession(agents, (relayId) => relayStore.agentSnapshotHandshake(relayId));
     const visibilityChanged = () => { visibilityRevision += 1; };
     const listeners = new AbortController();
     const options = { signal: listeners.signal };

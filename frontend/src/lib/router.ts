@@ -149,32 +149,74 @@ export function replaceView(state: ViewState): void {
   showView(state);
 }
 
-export function followInitialAgentSession(agents: Readable<Agent[]>): () => void {
+export function followInitialAgentSession(
+  agents: Readable<Agent[]>,
+  snapshotHandshake: (relayId: string) => number = () => 0,
+): () => void {
   let previous = new Map<string, Agent>();
+  // The handshake whose snapshot last confirmed the open route's target.
+  let confirmed: { key: string; handshake: number } | null = null;
   return agents.subscribe((incoming) => {
     const view = get(currentView);
     const before = view.view === 'terminal' || view.view === 'history' ? previous.get(view.paneId) : undefined;
     previous = new Map(incoming.map((agent) => [agent.pane_id, agent]));
-    if ((view.view !== 'terminal' && view.view !== 'history') || !view.target || !before) return;
+    if ((view.view !== 'terminal' && view.view !== 'history') || !view.target) return;
     const after = previous.get(view.paneId);
     if (!after) return;
-    const kimi = agentKind(before.agent) === 'kimi';
-    const initialDiscovery = !kimi && !before.agent_session_id && Boolean(after.agent_session_id)
-      && !before.conversation_inferred_owner;
-    const inferredKimiHistory = kimi && view.view === 'history'
-      && /^[a-f0-9]{64}$/u.test(before.conversation_inferred_owner || '')
-      && before.conversation_inferred_owner === after.conversation_inferred_owner
-      && before.agent_session_id !== after.agent_session_id;
-    if ((!initialDiscovery && !inferredKimiHistory) || before.agent !== after.agent
-      || !targetRefMatchesAgent(view.target, before)
-      || after.generation !== view.target.generation + 1) return;
-    const target = targetRefForAgent(after);
-    if (!target || target.relay_id !== view.target.relay_id
-      || target.server_session_id !== view.target.server_session_id
-      || target.pane_id !== view.target.pane_id
-      || target.terminal_id !== view.target.terminal_id) return;
-    replaceView({ ...view, target });
+    const handshake = snapshotHandshake(view.target.relay_id);
+    const key = JSON.stringify(view.target);
+    if (targetRefMatchesAgent(view.target, after)) {
+      confirmed = { key, handshake };
+      return;
+    }
+    const reconnected = confirmed?.key === key && handshake > confirmed.handshake;
+    const target = (before && initialSessionTarget(view, before, after))
+      || (reconnected ? restartedRelayTarget(view.target, before, after) : null);
+    if (target) replaceView({ ...view, target });
   });
+}
+
+function initialSessionTarget(
+  view: Extract<ViewState, { view: 'terminal' | 'history' }>,
+  before: Agent,
+  after: Agent,
+): FrontendTargetRef | null {
+  if (!view.target) return null;
+  const kimi = agentKind(before.agent) === 'kimi';
+  const initialDiscovery = !kimi && !before.agent_session_id && Boolean(after.agent_session_id)
+    && !before.conversation_inferred_owner;
+  const inferredKimiHistory = kimi && view.view === 'history'
+    && /^[a-f0-9]{64}$/u.test(before.conversation_inferred_owner || '')
+    && before.conversation_inferred_owner === after.conversation_inferred_owner
+    && before.agent_session_id !== after.agent_session_id;
+  if ((!initialDiscovery && !inferredKimiHistory) || before.agent !== after.agent
+    || !targetRefMatchesAgent(view.target, before)
+    || after.generation !== view.target.generation + 1) return null;
+  return sameTerminalTarget(view.target, after);
+}
+
+/**
+ * A relay numbers pane generations in memory and only ever raises them, so
+ * after a new handshake the same terminal at a generation no higher than the
+ * route's means the relay restarted. The route keeps its conversation when the
+ * session is the same or appears for the first time; a different session is
+ * never adopted silently.
+ */
+function restartedRelayTarget(target: FrontendTargetRef, before: Agent | undefined, after: Agent): FrontendTargetRef | null {
+  if (before && before.agent !== after.agent) return null;
+  if (!Number.isSafeInteger(after.generation) || Number(after.generation) > target.generation) return null;
+  const session = target.agent_session_id || '';
+  if (session && session !== (after.agent_session_id || '')) return null;
+  return sameTerminalTarget(target, after);
+}
+
+function sameTerminalTarget(target: FrontendTargetRef, agent: Agent): FrontendTargetRef | null {
+  const next = targetRefForAgent(agent);
+  if (!next || next.relay_id !== target.relay_id
+    || next.server_session_id !== target.server_session_id
+    || next.pane_id !== target.pane_id
+    || next.terminal_id !== target.terminal_id) return null;
+  return next;
 }
 
 export function closeCurrentView(): void {

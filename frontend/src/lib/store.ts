@@ -260,6 +260,8 @@ class RelayStore {
   private pushPoliciesValue = new Map<string, DevicePushPolicy>();
   private pushTestsValue = new Map<string, PushTestState>();
   private blockedSnapshotMisses = new Map<string, number>();
+  private handshakes = new Map<string, number>();
+  private snapshotHandshakes = new Map<string, number>();
   private pendingRequests = new Map<string, PendingRequest>();
   private pendingUploads = new Map<string, PendingUpload>();
   private secretReadAfter = new Map<string, number>();
@@ -1079,6 +1081,7 @@ class RelayStore {
   private handlePushConfig(relayId: string, message: Record<string, any>): void {
     const connection = this.connectionsValue.get(relayId);
     if (!connection) return;
+    this.handshakes.set(relayId, (this.handshakes.get(relayId) ?? 0) + 1);
     // Pane revisions are monotonic only for one relay process. A new socket
     // handshake may follow a relay restart, so discard the retained
     // process-local baseline before its fresh snapshot arrives.
@@ -1273,6 +1276,7 @@ class RelayStore {
       && connection.inventory.state !== 'ready'
       && !connection.inventory.stale
     ) return;
+    this.snapshotHandshakes.set(relayId, this.handshakes.get(relayId) ?? 0);
     const label = get(this.relayConfigs).find((relay) => relay.id === relayId)?.label || 'relay';
     const attentionCapable = Boolean(connection?.capabilities.includes('attention_classification'));
     const incoming = (Array.isArray(message.agents) ? message.agents : [])
@@ -1560,6 +1564,11 @@ class RelayStore {
         reject(new CommandError(options.sendFailureMessage));
       }
     });
+  }
+
+  /** Which handshake with the relay produced its latest agents snapshot; a higher number may come from a restarted relay. */
+  agentSnapshotHandshake(relayId: string): number {
+    return this.snapshotHandshakes.get(relayId) ?? 0;
   }
 
   deviceCredential(relayId: string): RelayDeviceCredential | null {
