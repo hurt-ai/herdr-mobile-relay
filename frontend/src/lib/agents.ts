@@ -355,3 +355,8 @@ export function mergeAgentList(
   }
   return retained.concat(merged);
 }
+
+// A pane without an agent reaches the list only when the person asked to see plain terminals.
+export function visibleAgents<T extends Partial<Agent>>(agents: T[], showPlainShells: boolean): T[] {
+  return showPlainShells ? agents : agents.filter((agent) => !agent.plain_shell);
+}

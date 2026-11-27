@@ -50,6 +50,8 @@
     homeLayout,
     interfaceSize,
     setAgentListMode,
+    setShowPlainShells,
+    showPlainShells,
     setDefaultAgentView,
     setHomeLayout,
     setInterfaceSize,
@@ -672,6 +674,12 @@
       {/each}
     </fieldset>
     <p class="hint">Saved on this device. Farm groups agents by computer and workspace, with tabs in Herdr's desktop order. Activity keeps the status feed sorted by the last turn.</p>
+    <fieldset class="choice-grid compact-grid">
+      <legend>Terminals Without Agents</legend>
+      <button class:active={!$showPlainShells} type="button" aria-pressed={!$showPlainShells} onclick={() => setShowPlainShells(false)}>Hide</button>
+      <button class:active={$showPlainShells} type="button" aria-pressed={$showPlainShells} onclick={() => setShowPlainShells(true)}>Show</button>
+    </fieldset>
+    <p class="hint">Saved on this device. Show lists every Herdr tab, including plain shells; they open in Terminal.</p>
   </Card>
 
   <Card>

@@ -60,10 +60,11 @@ func TestTopologyCacheCannotRevertPolledNativeSession(t *testing.T) {
 					t.Fatalf("live session change was not fenced: before=%+v after=%+v", before, after)
 				}
 			}
+			departed, _ := state.Agent("pane")
 			active.Store(false)
 			poller.commitEventTopology(context.Background(), herdr.TopologySnapshot{Panes: []herdr.Pane{cached}}, state.RevisionCounter())
-			if agent, ok := state.Agent("pane"); ok {
-				t.Fatalf("cached topology resurrected a departed agent: %+v", agent)
+			if row, ok := state.Agent("pane"); ok && (!row.PlainShell || row.Agent != "" || row.SessionID != "" || row.AgentSessionID != "" || row.Generation == departed.Generation) {
+				t.Fatalf("cached topology resurrected a departed agent instead of leaving a plain shell: %+v", row)
 			}
 		})
 	}

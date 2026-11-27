@@ -277,6 +277,7 @@ export interface Agent {
   agent_session_id?: string;
   conversation_history_available?: boolean;
   conversation_inferred_owner?: string;
+  plain_shell?: boolean;
   tab_id?: string;
   tab_label?: string;
   tab_number?: number;

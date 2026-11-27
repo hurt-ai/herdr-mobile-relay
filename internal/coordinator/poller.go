@@ -184,7 +184,7 @@ func (p *Poller) poll(ctx context.Context) {
 		topologyPanes = inv.Panes
 	}
 	hydrateWorkspaceCwds(workspaces, tabs, topologyPanes)
-	agents := p.agentsFromTopology(inv.Panes, tabs)
+	agents := p.agentsFromTopology(withPlainShells(inv.Panes, topologyPanes), tabs)
 
 	if p.enrich != nil {
 		p.enrich(ctx, agents)
@@ -203,6 +203,29 @@ func (p *Poller) poll(ctx context.Context) {
 	}
 	p.notifyInventoryChange()
 	p.logger.Debug("inventory committed", "agents", len(agents), "topology", p.state.TopologyGeneration())
+}
+
+// withPlainShells appends panes the inventory does not report as agents, as shells with no
+// agent kind: the inventory stays authoritative for kind, the topology only adds terminals.
+func withPlainShells(agentPanes, topologyPanes []herdr.Pane) []herdr.Pane {
+	known := make(map[string]struct{}, len(agentPanes))
+	for _, pane := range agentPanes {
+		known[pane.ID] = struct{}{}
+	}
+	panes := append([]herdr.Pane(nil), agentPanes...)
+	for _, pane := range topologyPanes {
+		if pane.ID == "" {
+			continue
+		}
+		if _, ok := known[pane.ID]; ok {
+			continue
+		}
+		pane.Agent = ""
+		pane.Session = herdr.AgentSession{}
+		pane.PlainShell = true
+		panes = append(panes, pane)
+	}
+	return panes
 }
 
 func (p *Poller) agentsFromTopology(panes []herdr.Pane, tabs []herdr.Tab) []*AgentState {
@@ -241,6 +264,7 @@ func (p *Poller) agentsFromTopology(panes []herdr.Pane, tabs []herdr.Tab) []*Age
 			TabLabel:        pane.TabLabel,
 			TabNumber:       pane.TabNumber,
 			TabOrder:        tabOrderByID[pane.TabID],
+			PlainShell:      pane.PlainShell,
 			WorkspaceID:     pane.WorkspaceID,
 			Agent:           pane.Agent,
 			Name:            pane.Name,
@@ -346,7 +370,7 @@ func (p *Poller) commitEventTopology(ctx context.Context, topology herdr.Topolog
 		p.Wake()
 		return
 	}
-	agents := p.agentsFromTopology(inventory.Panes, topology.Tabs)
+	agents := p.agentsFromTopology(withPlainShells(inventory.Panes, topology.Panes), topology.Tabs)
 	if p.enrich != nil {
 		p.enrich(ctx, agents)
 	}

@@ -27,6 +27,7 @@ type AgentState struct {
 	TabLabel                     string                 `json:"tab_label"`
 	TabNumber                    int                    `json:"tab_number"`
 	TabOrder                     int                    `json:"tab_order,omitempty"`
+	PlainShell                   bool                   `json:"plain_shell,omitempty"`
 	WorkspaceID                  string                 `json:"workspace_id"`
 	Agent                        string                 `json:"agent"`
 	Name                         string                 `json:"name"`
@@ -691,6 +692,9 @@ func paneSessionReplaced(existing, incoming *AgentState) bool {
 		return false
 	}
 	if existing.ConversationProcess != incoming.ConversationProcess || existing.ConversationSource != incoming.ConversationSource {
+		return true
+	}
+	if existing.PlainShell != incoming.PlainShell {
 		return true
 	}
 	for _, identity := range [][2]string{

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { get } from 'svelte/store';
+  import { derived, get } from 'svelte/store';
   import ActivityDetail from '$components/ActivityDetail.svelte';
   import ActivityView from '$components/ActivityView.svelte';
   import AgentList from '$components/AgentList.svelte';
@@ -26,9 +26,10 @@
     agentStatusTone,
     displayName,
     hostLabel,
+    visibleAgents,
   } from '$lib/agents';
   import { APP_ASSET_VERSION, APP_BUILD_ID } from '$lib/config';
-  import { initializePreferences } from '$lib/preferences';
+  import { initializePreferences, showPlainShells } from '$lib/preferences';
   import { initializeSpeech, stopSpeech } from '$lib/speech';
   import { initializePush } from '$lib/push';
   import { createPushOpenRouter } from '$lib/push-open';
@@ -58,7 +59,7 @@
 
   const relays = relayStore.relayConfigs;
   const connections = relayStore.connections;
-  const agents = relayStore.agents;
+  const agents = derived([relayStore.agents, showPlainShells], ([all, show]) => visibleAgents(all, show));
   const workspaces = relayStore.workspaces;
   const activities = relayStore.activities;
   const frames = relayStore.terminalFrames;

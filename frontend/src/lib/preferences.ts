@@ -6,6 +6,7 @@ import {
   HIDDEN_SERVERS_KEY,
   AGENT_LIST_MODE_KEY,
   AGENT_LIST_MODES,
+  SHOW_PLAIN_SHELLS_KEY,
   HOME_LAYOUT_KEY,
   HOME_LAYOUTS,
   INTERFACE_SIZE_KEY,
@@ -139,6 +140,18 @@ export function readAgentListMode(storage?: Pick<Storage, 'getItem'>): AgentList
 export const { store: agentListMode, set: setAgentListMode } = persistedPreference<AgentListMode>(
   AGENT_LIST_MODE_KEY,
   readAgentListMode(),
+);
+export function readShowPlainShells(storage?: Pick<Storage, 'getItem'>): boolean {
+  try {
+    return (storage || localStorage).getItem(SHOW_PLAIN_SHELLS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+export const { store: showPlainShells, set: setShowPlainShells } = persistedPreference<boolean>(
+  SHOW_PLAIN_SHELLS_KEY,
+  readShowPlainShells(),
+  (value) => (value ? '1' : null),
 );
 const hiddenServersPreference = persistedPreference(HIDDEN_SERVERS_KEY, readHiddenServers(), JSON.stringify);
 export const hiddenServers = hiddenServersPreference.store;

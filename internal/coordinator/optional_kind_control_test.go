@@ -60,8 +60,8 @@ func TestAuthoritativeOptionalKindInventory(t *testing.T) {
 				if !ok || row.Agent != kind || row.TerminalID != "terminal" || row.Name != "Named agent" || row.Cwd != "/home/example/Development" || row.Project != "Development" || row.Session != "" {
 					t.Fatalf("authoritative agent row was dropped or guessed: %+v present=%v", row, ok)
 				}
-				if _, ok := state.Agent("shell"); ok {
-					t.Fatal("pane.list or cached topology promoted a shell")
+				if shell, ok := state.Agent("shell"); !ok || !shell.PlainShell || shell.Agent != "" {
+					t.Fatalf("pane.list or cached topology promoted a shell to an agent: %+v present=%v", shell, ok)
 				}
 				if publications == 0 || state.InventoryStatus()["state"] != "ready" {
 					t.Fatal("inventory was not published ready")
