@@ -89,7 +89,8 @@ import { appScriptPattern, appStylePattern, releaseEntryPath } from './release-r
 // in Full history (474 B gzip) and the in-app QR scanner (754 B gzip).
 // Raised from 171 to 174 KiB by owner authorization for file path links (2,250 B gzip).
 // Raised from 174 to 175 KiB by owner authorization for the farm agent list (348 B gzip).
-const limitKiB = 175;
+// Raised from 175 to 176 KiB by owner authorization for the farm settings and plain shells (1,244 B gzip).
+const limitKiB = 176;
 const limit = limitKiB * 1024;
 const root = resolve(process.argv[2] || 'dist');
 const assetNames = await readdir(join(root, 'assets'));
