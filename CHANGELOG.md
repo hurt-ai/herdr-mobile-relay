@@ -27,12 +27,23 @@ project follows [Semantic Versioning](https://semver.org/).
   chooses Farm (the default) or Activity on each device. Farm shows a section
   per computer, its workspaces in desktop order and their tabs in Herdr's order,
   so the list keeps its shape between turns.
+- Terminals without an agent are listed as plain shells. They stay hidden
+  until **Settings → Agents → Terminals Without Agents** shows them on the
+  device.
+- The app chooses how a device hears notifications: through the browser or
+  through an ntfy server with its address and topic. The topic is entered as a
+  password and the choice is saved with the device's notification policy.
+- A **Farm questions and refusals** switch turns the notifications sent by
+  `POST /human/participation` on or off for a device.
 
 ### Fixed
 
 - On herdr-core, tabs reach the phone in Herdr's order: by `herdr.tab.order`
   among their terminals, then tabs without it. Previously they followed the
   layout document, so the tab Herdr shows first could be listed fourth.
+- An event kind missing from a stored notification policy now takes its
+  default instead of being silenced, so a policy saved by an older app no longer
+  mutes farm questions and refusals. A kind switched off explicitly stays off.
 
 ## [0.27.0] - 2026-11-23
 
