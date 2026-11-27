@@ -126,6 +126,9 @@ type PayloadRequest struct {
 	ExpiresAt  time.Time
 	Retract    bool
 	WaitingSeq uint64
+	// Title and Body override localizedPayloadText when Title is non-empty.
+	Title string
+	Body  string
 }
 
 type notificationAction struct {
@@ -159,9 +162,13 @@ func BuildPayload(request PayloadRequest, signer *ReferenceSigner) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
-	title, body, err := localizedPayloadText(request.Locale, request.Key.Category, request.Preview, request.Retract)
-	if err != nil {
-		return nil, err
+	title, body := request.Title, request.Body
+	if title == "" {
+		var err error
+		title, body, err = localizedPayloadText(request.Locale, request.Key.Category, request.Preview, request.Retract)
+		if err != nil {
+			return nil, err
+		}
 	}
 	payload := Payload{
 		Version:    1,
@@ -179,6 +186,9 @@ func BuildPayload(request PayloadRequest, signer *ReferenceSigner) ([]byte, erro
 	}
 	if request.Key.Category == CategoryUpdate || request.Key.Category == CategoryTest {
 		payload.URL = "./#settings"
+	}
+	if request.Key.Category == CategoryParticipation {
+		payload.URL = "./"
 	}
 	if request.Retract {
 		payload.URL = "./"

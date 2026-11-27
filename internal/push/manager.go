@@ -46,6 +46,8 @@ type Manager struct {
 	active        map[PushEventKey]bool
 	reconciled    bool
 	wake          chan struct{}
+	appOrigin     string
+	linkHost      string
 }
 
 func NewManager(pushDir string, logger *slog.Logger) (*Manager, error) {
@@ -103,6 +105,10 @@ type PublishRequest struct {
 	Preview   PreviewMode
 	CreatedAt time.Time
 	ExpiresAt time.Time
+	// Title and Body override the localized text when set. A participation event names the
+	// head and the short action here; the other categories leave them empty.
+	Title string
+	Body  string
 }
 
 type PublishResult struct {
@@ -123,7 +129,8 @@ func (m *Manager) ApplyPaneTransition(ctx context.Context, paneID string, reques
 		return PublishResult{}, nil
 	}
 	return m.updateQueue(ctx, request, func(key PushEventKey) bool {
-		if key.PaneID != paneID {
+		// A participation event names a pane only to be opened there; the pane's own state does not answer it.
+		if key.PaneID != paneID || key.Category == CategoryParticipation {
 			return false
 		}
 		if request == nil {
@@ -197,14 +204,23 @@ func (m *Manager) publish(next *queueFile, request PublishRequest) (PublishResul
 	}
 	var added []PushEventKey
 	seenDevices := make(map[string]bool, len(m.subscriptions))
+	var selected []Subscription
 	for index := len(m.subscriptions) - 1; index >= 0; index-- {
 		subscription := m.subscriptions[index]
-		key := request.Key
 		if subscription.DeviceID == "" || seenDevices[subscription.DeviceID] ||
-			(key.DeviceID != "" && key.DeviceID != subscription.DeviceID) {
+			(request.Key.DeviceID != "" && request.Key.DeviceID != subscription.DeviceID) {
 			continue
 		}
 		seenDevices[subscription.DeviceID] = true
+		selected = append(selected, subscription)
+	}
+	for _, subscription := range m.ntfyOnlySubscriptions(seenDevices) {
+		if request.Key.DeviceID == "" || request.Key.DeviceID == subscription.DeviceID {
+			selected = append(selected, subscription)
+		}
+	}
+	for _, subscription := range selected {
+		key := request.Key
 		key.DeviceID = subscription.DeviceID
 		if key.Category.Waiting() && m.active[key] {
 			continue
@@ -227,6 +243,8 @@ func (m *Manager) publish(next *queueFile, request PublishRequest) (PublishResul
 			Preview:    request.Preview,
 			ExpiresAt:  refExpiry,
 			WaitingSeq: waitingSeq,
+			Title:      request.Title,
+			Body:       request.Body,
 		}, m.signer)
 		if err != nil {
 			return result, nil, err
@@ -273,7 +291,8 @@ func (m *Manager) Reconcile(ctx context.Context, current func(PushEventKey) bool
 	m.queue.process.Lock()
 	defer m.queue.process.Unlock()
 	_, err := m.updateQueue(ctx, nil, func(key PushEventKey) bool {
-		return key.Category != CategoryUpdate && key.Category != CategoryTest && !current(key)
+		return key.Category != CategoryUpdate && key.Category != CategoryTest &&
+			key.Category != CategoryParticipation && !current(key)
 	})
 	if err != nil {
 		return err

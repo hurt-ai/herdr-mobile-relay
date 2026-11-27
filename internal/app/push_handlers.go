@@ -21,6 +21,10 @@ type pushPolicyWire struct {
 	SnoozeUntil string                 `json:"snooze_until,omitempty"`
 	Snoozed     bool                   `json:"snoozed"`
 	UpdateOnce  bool                   `json:"update_once"`
+	// Absent delivery fields keep the device's choice: an app that predates them must not reset it.
+	Delivery  *string `json:"delivery,omitempty"`
+	NTFYURL   *string `json:"ntfy_url,omitempty"`
+	NTFYTopic *string `json:"ntfy_topic,omitempty"`
 }
 
 func (s *Server) handlePushPolicyGet(client *transport.ClientConn, identity transport.AuthenticatedIdentity) {
@@ -152,6 +156,15 @@ func boundPushPolicy(raw json.RawMessage, deviceID, locale string, current push.
 		}
 		current.SnoozeUntil = until
 	}
+	if wire.Delivery != nil {
+		current.Delivery = *wire.Delivery
+	}
+	if wire.NTFYURL != nil {
+		current.NTFYURL = *wire.NTFYURL
+	}
+	if wire.NTFYTopic != nil {
+		current.NTFYTopic = *wire.NTFYTopic
+	}
 	return current, nil
 }
 
@@ -168,11 +181,22 @@ func pushPolicyResponse(policy push.DevicePolicy) map[string]any {
 		"cooldown_ms": policy.Cooldown.Milliseconds(),
 		"snoozed":     policy.Snoozed,
 		"update_once": policy.UpdateOnce,
+		"delivery":    deliveryShown(policy.Delivery),
+		"ntfy_url":    policy.NTFYURL,
+		"ntfy_topic":  policy.NTFYTopic,
 	}
 	if !policy.SnoozeUntil.IsZero() {
 		result["snooze_until"] = policy.SnoozeUntil.UTC().Format(time.RFC3339)
 	}
 	return result
+}
+
+// deliveryShown names the delivery of a policy stored before the field existed as the browser.
+func deliveryShown(delivery string) string {
+	if delivery == "" {
+		return push.DeliveryBrowser
+	}
+	return delivery
 }
 
 func (s *Server) pushEventCurrent(key push.PushEventKey) bool {

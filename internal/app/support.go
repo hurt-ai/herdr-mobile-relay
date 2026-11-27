@@ -34,7 +34,23 @@ func (s *Server) storePhoneAppOrigin(raw string) error {
 	if err := os.WriteFile(temp, []byte(origin+"\n"), 0o600); err != nil {
 		return err
 	}
-	return os.Rename(temp, path)
+	if err := os.Rename(temp, path); err != nil {
+		return err
+	}
+	s.linkPushToApp()
+	return nil
+}
+
+// linkPushToApp hands push the recorded app origin and this relay's host, which an ntfy click opens.
+func (s *Server) linkPushToApp() {
+	if s.pushM == nil {
+		return
+	}
+	data, err := os.ReadFile(filepath.Join(s.cfg.RuntimeDir, "phone-app-origin"))
+	if err != nil && !os.IsNotExist(err) {
+		s.logger.Warn("phone app origin unreadable", "error", err)
+	}
+	s.pushM.SetLinkTarget(strings.TrimSpace(string(data)), s.hostname)
 }
 
 func (s *Server) writeSupportLoop(ctx context.Context) {

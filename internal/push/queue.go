@@ -457,6 +457,10 @@ func retryablePushError(err error) bool {
 	if errors.As(err, &pe) {
 		return pe.statusCode == http.StatusRequestTimeout || pe.statusCode == http.StatusTooManyRequests || pe.statusCode >= 500
 	}
+	var ne *ntfyError
+	if errors.As(err, &ne) {
+		return ne.retryable()
+	}
 	var networkError net.Error
 	return errors.As(err, &networkError)
 }

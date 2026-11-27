@@ -391,6 +391,7 @@ func (s *Server) Run(ctx context.Context) error {
 		return fmt.Errorf("initialize push manager: %w", err)
 	}
 	s.pushM = pm
+	s.linkPushToApp()
 
 	s.state.SetOnTransition(func(paneID, agent, project, status string, revision int64) {
 		transitionAt := time.Now().UnixMilli()
@@ -478,6 +479,7 @@ func (s *Server) Run(ctx context.Context) error {
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
 	mux.HandleFunc("GET /readyz", s.handleReadyz)
 	mux.HandleFunc("/ws", s.hub.HandleWebSocket)
+	mux.HandleFunc("POST /human/participation", s.handleHumanParticipation)
 	mux.HandleFunc("/", s.handleRoot)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !canonicalHTTPPath(r.URL.Path) {

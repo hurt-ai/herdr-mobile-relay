@@ -18,12 +18,13 @@ func (m *Manager) retireFinishedKeys(results []DeliveryResult) error {
 		if m.queue.hasEntriesFor(key) {
 			continue
 		}
-		if key.Category == CategoryTest || key.Category == CategoryUpdate {
+		if key.Category == CategoryTest || key.Category == CategoryUpdate || key.Category == CategoryParticipation {
 			if err := m.queue.forgetDelivered(key); err != nil {
 				return err
 			}
 		}
-		if key.Category == CategoryTest || key.Category == CategoryUpdate || len(m.queue.deliveredFor(key)) == 0 {
+		if key.Category == CategoryTest || key.Category == CategoryUpdate || key.Category == CategoryParticipation ||
+			len(m.queue.deliveredFor(key)) == 0 {
 			m.mu.Lock()
 			delete(m.active, key)
 			m.mu.Unlock()
@@ -146,7 +147,7 @@ func (m *Manager) deliverOne(
 	if waiting && !event.Retract {
 		options.TTL = int(event.CreatedAt.Add(24*time.Hour).Sub(startedAt) / time.Second)
 	}
-	sendErr := m.sendPush(ctx, entry.Subscription, event.Payload, options)
+	sendErr := m.deliver(ctx, entry.Subscription, event.Payload, options)
 	completedAt := m.now()
 	if sendErr != nil && ctx.Err() != nil {
 		return DeliveryResult{}, completedAt, ctx.Err()

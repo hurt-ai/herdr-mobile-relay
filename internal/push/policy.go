@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -24,6 +25,10 @@ const (
 	CategoryFinished  Category = "finished"
 	CategoryUpdate    Category = "update"
 	CategoryTest      Category = "test"
+	// CategoryParticipation is an event from outside herdr that needs a human (a question put to the
+	// person, a refusal to review). It is not derived from agent state, so like update and test it
+	// needs no pane target and the inventory reconcile never retracts it.
+	CategoryParticipation Category = "participation"
 )
 
 func (c Category) Waiting() bool {
@@ -61,7 +66,7 @@ func (k PushEventKey) Validate() error {
 		if k.ServerSessionID == "" || k.PaneID == "" || k.TerminalID == "" || k.Generation < 0 {
 			return errors.New("push_invalid_event_key")
 		}
-	case CategoryUpdate, CategoryTest:
+	case CategoryUpdate, CategoryTest, CategoryParticipation:
 	default:
 		return errors.New("push_invalid_category")
 	}
@@ -109,6 +114,20 @@ type DevicePolicy struct {
 	SnoozeUntil time.Time         `json:"snooze_until,omitempty"`
 	Snoozed     bool              `json:"snoozed,omitempty"`
 	UpdateOnce  bool              `json:"update_once"`
+	// Delivery is how this device hears events: DeliveryBrowser (web push) or DeliveryNTFY.
+	Delivery  string `json:"delivery,omitempty"`
+	NTFYURL   string `json:"ntfy_url,omitempty"`
+	NTFYTopic string `json:"ntfy_topic,omitempty"`
+}
+
+const (
+	DeliveryBrowser = "browser"
+	DeliveryNTFY    = "ntfy"
+)
+
+// DeliversThroughNTFY reports whether events for this device go to its ntfy server, not the browser.
+func (p DevicePolicy) DeliversThroughNTFY() bool {
+	return p.Delivery == DeliveryNTFY
 }
 
 func DefaultDevicePolicy(deviceID, locale string) DevicePolicy {
@@ -122,10 +141,13 @@ func DefaultDevicePolicy(deviceID, locale string) DevicePolicy {
 			CategoryFinished:  false,
 			CategoryUpdate:    true,
 			CategoryTest:      true,
+
+			CategoryParticipation: true,
 		},
 		Settle:     2 * time.Second,
 		Cooldown:   30 * time.Second,
 		UpdateOnce: true,
+		Delivery:   DeliveryBrowser,
 	}
 }
 
@@ -194,13 +216,35 @@ func normalizePolicy(policy DevicePolicy) (DevicePolicy, error) {
 	allowed := map[Category]bool{
 		CategoryAttention: true, CategoryQuestion: true, CategoryBrief: true,
 		CategoryFinished: true, CategoryUpdate: true, CategoryTest: true,
+		CategoryParticipation: true,
 	}
 	for category := range policy.Categories {
 		if !allowed[category] {
 			return DevicePolicy{}, errors.New("push_invalid_category")
 		}
 	}
+	policy.NTFYURL = strings.TrimSpace(policy.NTFYURL)
+	policy.NTFYTopic = strings.TrimSpace(policy.NTFYTopic)
+	switch policy.Delivery {
+	case "", DeliveryBrowser:
+		policy.Delivery = DeliveryBrowser
+	case DeliveryNTFY:
+		if !validNTFYURL(policy.NTFYURL) {
+			return DevicePolicy{}, errors.New("push_ntfy_url_required")
+		}
+		if policy.NTFYTopic == "" || strings.ContainsAny(policy.NTFYTopic, "/?#") {
+			return DevicePolicy{}, errors.New("push_ntfy_topic_required")
+		}
+	default:
+		return DevicePolicy{}, errors.New("push_invalid_delivery")
+	}
 	return policy, nil
+}
+
+func validNTFYURL(raw string) bool {
+	parsed, err := url.Parse(raw)
+	return err == nil && (parsed.Scheme == "https" || parsed.Scheme == "http") && parsed.Host != "" &&
+		parsed.RawQuery == "" && parsed.Fragment == ""
 }
 
 func (p *PolicyEngine) Set(policy DevicePolicy) error {
