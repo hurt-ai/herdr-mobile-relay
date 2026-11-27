@@ -195,3 +195,39 @@ func TestIdentityConcurrent(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// Herdr places a tab by the least herdr.tab.order of its terminals and leaves
+// unordered tabs in place after them; the phone has to list them the same way.
+func TestTabListFollowsTabOrderLabels(t *testing.T) {
+	terminals := `[
+ {"address":"t1","pid":1,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"dog"},"cwd":"/h"},
+ {"address":"t2","pid":2,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"vet","herdr.tab.order":"x"},"cwd":"/h"},
+ {"address":"t3","pid":3,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"sheep","herdr.tab.order":"3"},"cwd":"/h"},
+ {"address":"t4","pid":4,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"supervisor","herdr.tab.order":"1"},"cwd":"/h"},
+ {"address":"t5","pid":5,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"herder","herdr.tab.order":"2"},"cwd":"/h"},
+ {"address":"t6","pid":6,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"herder","herdr.tab.order":"5"},"cwd":"/h"},
+ {"address":"t7","pid":7,"state":"live","labels":{"herdr.space":"other","herdr.tab":"late","herdr.tab.order":"2"},"cwd":"/o"},
+ {"address":"t8","pid":8,"state":"live","labels":{"herdr.space":"other","herdr.tab":"early","herdr.tab.order":"1"},"cwd":"/o"}
+ ]`
+	doc := `{"value":{"spaces":[{"id":"herd","name":"Herd","folder":"/h","tabs":[{"id":"dog","name":"dog"},{"id":"vet","name":"vet"},{"id":"spare","name":"spare"},{"id":"supervisor","name":"supervisor"},{"id":"herder","name":"herder"},{"id":"sheep","name":"sheep"}]}]}}`
+	tabs, err := scriptedCore(t, terminals, doc).TabList(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	type placed struct {
+		space, id string
+		number    int
+	}
+	got := make([]placed, 0, len(tabs))
+	for _, tab := range tabs {
+		got = append(got, placed{tab.WorkspaceID, tab.ID, tab.Number})
+	}
+	want := []placed{
+		{"herd", "supervisor", 4}, {"herd", "herder", 5}, {"herd", "sheep", 6},
+		{"herd", "dog", 1}, {"herd", "vet", 2}, {"herd", "spare", 3},
+		{"other", "early", 2}, {"other", "late", 1},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("tabs:\n got %+v\nwant %+v", got, want)
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -92,6 +93,18 @@ func (c *Client) pane(t terminal) herdr.Pane {
 }
 
 func (c *Client) PaneList(ctx context.Context) ([]herdr.Pane, error) {
+	listed, err := c.listedTerminals(ctx)
+	if err != nil {
+		return nil, err
+	}
+	panes := make([]herdr.Pane, 0, len(listed))
+	for _, t := range listed {
+		panes = append(panes, c.pane(t))
+	}
+	return panes, nil
+}
+
+func (c *Client) listedTerminals(ctx context.Context) ([]terminal, error) {
 	raw, err := c.call(ctx, "terminal.list", map[string]any{})
 	if err != nil {
 		return nil, err
@@ -102,13 +115,51 @@ func (c *Client) PaneList(ctx context.Context) ([]herdr.Pane, error) {
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return nil, err
 	}
-	panes := make([]herdr.Pane, 0, len(result.Terminals))
+	listed := make([]terminal, 0, len(result.Terminals))
 	for _, t := range result.Terminals {
 		if t.listed() {
-			panes = append(panes, c.pane(t))
+			listed = append(listed, t)
 		}
 	}
-	return panes, nil
+	return listed, nil
+}
+
+// tabOrderLabel is the label Herdr places a tab by: the least value among its terminals.
+const tabOrderLabel = "herdr.tab.order"
+
+// orderTabs puts each space's tabs in Herdr's order: tabs with a herdr.tab.order
+// label first, by the least value among their terminals, then the rest as they
+// were. Tab numbers stay as assigned; they are identities, not positions.
+func orderTabs(tabs []herdr.Tab, terminals []terminal) {
+	order := make(map[[2]string]int)
+	for _, t := range terminals {
+		value, err := strconv.Atoi(t.Labels[tabOrderLabel])
+		if err != nil || value < 0 {
+			continue
+		}
+		key := [2]string{t.Labels["herdr.space"], t.Labels["herdr.tab"]}
+		if current, ok := order[key]; !ok || value < current {
+			order[key] = value
+		}
+	}
+	space := make(map[string]int)
+	for _, tab := range tabs {
+		if _, ok := space[tab.WorkspaceID]; !ok {
+			space[tab.WorkspaceID] = len(space)
+		}
+	}
+	sort.SliceStable(tabs, func(i, j int) bool {
+		left, right := tabs[i], tabs[j]
+		if left.WorkspaceID != right.WorkspaceID {
+			return space[left.WorkspaceID] < space[right.WorkspaceID]
+		}
+		leftOrder, leftHas := order[[2]string{left.WorkspaceID, left.ID}]
+		rightOrder, rightHas := order[[2]string{right.WorkspaceID, right.ID}]
+		if leftHas != rightHas {
+			return leftHas
+		}
+		return leftHas && leftOrder < rightOrder
+	})
 }
 
 func (c *Client) GetInventory(ctx context.Context) (*herdr.Inventory, error) {
@@ -194,9 +245,13 @@ func (c *Client) topology(ctx context.Context) ([]herdr.Workspace, []herdr.Tab, 
 			return nil, nil, nil, err
 		}
 	}
-	panes, err := c.PaneList(ctx)
+	listed, err := c.listedTerminals(ctx)
 	if err != nil {
 		return nil, nil, nil, err
+	}
+	panes := make([]herdr.Pane, 0, len(listed))
+	for _, t := range listed {
+		panes = append(panes, c.pane(t))
 	}
 	spaces := make([]herdr.Workspace, 0)
 	tabs := make([]herdr.Tab, 0)
@@ -231,6 +286,7 @@ func (c *Client) topology(ctx context.Context) ([]herdr.Workspace, []herdr.Tab, 
 		spaces[i].PaneCount++
 		addTab(i, p.TabID, p.TabID, p.Cwd)
 	}
+	orderTabs(tabs, listed)
 	return spaces, tabs, panes, nil
 }
 
