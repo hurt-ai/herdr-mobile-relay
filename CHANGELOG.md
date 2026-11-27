@@ -44,6 +44,11 @@ project follows [Semantic Versioning](https://semver.org/).
 - An event kind missing from a stored notification policy now takes its
   default instead of being silenced, so a policy saved by an older app no longer
   mutes farm questions and refusals. A kind switched off explicitly stays off.
+- An open agent screen survives a relay restart. The relay numbers pane
+  generations again from one after it restarts, so the screen used to wait for
+  an agent that never matched until the app was reopened. A terminal shown only
+  because the conversation was not available yet turns into the conversation
+  once the relay reports it; a terminal chosen with **Terminal view** stays.
 
 ## [0.27.0] - 2026-11-23
 
