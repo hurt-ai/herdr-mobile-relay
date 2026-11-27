@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// A farm-originated participation event carries its own title/body (head + action), needs no pane
+// A participation event from outside herdr carries its own title/body (head + action), needs no pane
 // target, is delivered to every subscribed device, and is NOT retracted by the herdr-inventory
 // reconcile — it is fire-and-forget, like update and test.
 func TestParticipationPushDeliversCustomTextAndSurvivesReconcile(t *testing.T) {
@@ -34,7 +34,7 @@ func TestParticipationPushDeliversCustomTextAndSurvivesReconcile(t *testing.T) {
 		return nil
 	}
 	now := time.Date(2026, time.November, 16, 12, 0, 0, 0, time.UTC)
-	// No pane/terminal/generation: a farm event does not know the relay's herdr target.
+	// No pane/terminal/generation: a participation event does not know the relay's herdr target.
 	key := PushEventKey{EventID: "261116-1039", Category: CategoryParticipation}
 	published, err := manager.Publish(t.Context(), PublishRequest{
 		Key: key, Title: "team/agent needs you", Body: "question · deploy today?",
@@ -70,7 +70,7 @@ func TestParticipationPushDeliversCustomTextAndSurvivesReconcile(t *testing.T) {
 	}
 }
 
-// The default device policy delivers participation, so a farm push reaches a phone that never
+// The default device policy delivers participation, so a participation push reaches a phone that never
 // touched the (later-stage) category switcher.
 func TestParticipationEnabledInDefaultPolicy(t *testing.T) {
 	policy := DefaultDevicePolicy("device-1", "en")
@@ -79,7 +79,7 @@ func TestParticipationEnabledInDefaultPolicy(t *testing.T) {
 	}
 }
 
-// A farm event names the head's pane so a tap opens it, but the head's own state changes must not
+// A participation event names the head's pane so a tap opens it, but the head's own state changes must not
 // take it back: the human still has to answer the question, whatever the pane does meanwhile.
 func TestAParticipationEventWithAPaneSurvivesThePanesStateChange(t *testing.T) {
 	manager, err := NewManager(t.TempDir(), testLogger())
@@ -119,6 +119,6 @@ func TestAParticipationEventWithAPaneSurvivesThePanesStateChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(sent) != 1 || sent[0].Retract {
-		t.Fatalf("the pane's state change took the farm event back: sent %#v", sent)
+		t.Fatalf("the pane's state change took the participation event back: sent %#v", sent)
 	}
 }

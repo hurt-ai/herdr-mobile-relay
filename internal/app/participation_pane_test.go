@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// postParticipation sends one farm event through the real entry and delivers what it queued.
+// postParticipation sends one participation event through the real entry and delivers what it queued.
 func (s *ntfyLinkStand) postParticipation(t *testing.T, body string) []string {
 	t.Helper()
 	if err := s.server.storePhoneAppOrigin("https://app.example"); err != nil {
@@ -24,7 +24,7 @@ func (s *ntfyLinkStand) postParticipation(t *testing.T, body string) []string {
 	return append([]string(nil), s.got...)
 }
 
-func TestAFarmEventWithAPaneOpensThatHead(t *testing.T) {
+func TestAParticipationEventWithAPaneOpensThatHead(t *testing.T) {
 	stand := newNTFYLinkStand(t)
 	clicks := stand.postParticipation(t,
 		`{"class":"question","head":"team/agent","action":"deploy?","event_id":"261117-0700","pane_id":"w3:pB5"}`)
@@ -34,7 +34,7 @@ func TestAFarmEventWithAPaneOpensThatHead(t *testing.T) {
 	assertClickOpensPaneOn(t, clicks[0], "https://app.example", "probe-host")
 }
 
-func TestAFarmEventWithoutAPaneStillGoesAndOpensTheRoot(t *testing.T) {
+func TestAParticipationEventWithoutAPaneStillGoesAndOpensTheRoot(t *testing.T) {
 	stand := newNTFYLinkStand(t)
 	clicks := stand.postParticipation(t,
 		`{"class":"refusal","head":"team/agent","action":"rm -rf build","event_id":"261117-0701"}`)

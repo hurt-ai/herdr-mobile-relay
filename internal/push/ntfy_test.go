@@ -330,7 +330,7 @@ func TestAGeneralEventOpensTheAppRoot(t *testing.T) {
 		t.Run(string(category), func(t *testing.T) {
 			stand := newNTFYStand(t, true)
 			key := PushEventKey{DeviceID: stand.deviceID, EventID: "event-" + string(category), Category: category}
-			stand.publish(t, key, "farm", "an event without a pane")
+			stand.publish(t, key, "outside", "an event without a pane")
 			stand.run(t, stand.now)
 			got := stand.ntfy.messages()
 			if len(got) != 1 {
