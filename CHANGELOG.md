@@ -5,6 +5,25 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A link in an agent's answer to a Markdown file on the relay's computer opens
+  the file on the phone, rendered, on its own screen. The link is a Markdown
+  link or a path in backticks, absolute and ending in `.md`. Only files inside
+  the folders named in `HERDR_RELAY_DOC_ROOTS` open, wherever the agent works;
+  with the setting empty the link stays plain text. A path inside the agent's
+  workspace keeps opening in the workspace inspector.
+- A process outside herdr can tell the phone that a person is needed: a
+  `POST /human/participation` with the relay token queues a notification for a
+  question or a refusal, and a tap opens the head it names.
+- A device can hear notifications through its own ntfy server and topic instead
+  of the browser; such a device needs no browser subscription.
+- `HERDR_RELAY_NO_SELF_UPDATE=1` hides phone-driven updates for a relay built
+  from a private copy, and the app no longer reports that relay as needing a
+  one-time manual update.
+- `scripts/hurt-serve.sh` runs the relay on herdr-core under a process
+  supervisor, with the state of an earlier install.
+
 ## [0.27.0] - 2026-11-23
 
 ### Added
