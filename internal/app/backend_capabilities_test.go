@@ -60,3 +60,35 @@ func TestTUIBackendCapabilities(t *testing.T) {
 	client.InvalidateLiveCapabilities()
 	assertCapabilities("invalidation")
 }
+
+// A relay built from a private copy turns off phone-driven updates, so the app
+// cannot replace it with the upstream release; without the setting it keeps them.
+func TestSelfUpdateCanBeTurnedOff(t *testing.T) {
+	s := testServer()
+	got := s.effectiveCapabilitiesFor(herdr.ServerStatus{})
+	if !slices.Contains(got, "self_update") {
+		t.Fatal("default relay lost phone-driven updates")
+	}
+	if slices.Contains(got, "updates_managed_locally") {
+		t.Fatal("default relay claims its updates are managed locally")
+	}
+	s.cfg.NoSelfUpdate = true
+	got = s.effectiveCapabilitiesFor(herdr.ServerStatus{})
+	if slices.Contains(got, "self_update") {
+		t.Fatal("relay still offers phone-driven updates with HERDR_RELAY_NO_SELF_UPDATE set")
+	}
+	if !slices.Contains(got, "updates_managed_locally") {
+		t.Fatal("relay without phone-driven updates does not tell the app it is updated by hand")
+	}
+}
+
+// The core backend never offers phone-driven updates; with the setting it also says why.
+func TestCoreBackendWithSelfUpdateOffIsManagedLocally(t *testing.T) {
+	s := testServer()
+	s.cfg.Backend = "hc"
+	s.cfg.NoSelfUpdate = true
+	got := s.effectiveCapabilitiesFor(herdr.ServerStatus{})
+	if slices.Contains(got, "self_update") || !slices.Contains(got, "updates_managed_locally") {
+		t.Fatalf("capabilities = %v", got)
+	}
+}

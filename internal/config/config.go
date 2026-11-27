@@ -39,6 +39,8 @@ type Config struct {
 	LogFormat         string
 	LogLevel          slog.Level
 	ReleaseRoot       string
+	// NoSelfUpdate hides phone-driven updates: a relay built from a private copy must not be replaced by the upstream release.
+	NoSelfUpdate bool
 
 	GatewayURLs []string
 	// GatewayRegistrationToken is the optional self-hosted registration secret.
@@ -79,6 +81,7 @@ func Load() (*Config, error) {
 		ForceRelayTransport: envBoolOr("HERDR_TRANSPORT_FORCE_RELAY", false),
 		PortMappingEnabled:  envBoolOr("HERDR_REACHABILITY_PORT_MAPPING", true),
 		RearmBootstrap:      envBoolOr("HERDR_RELAY_REARM_BOOTSTRAP", false),
+		NoSelfUpdate:        envBoolOr("HERDR_RELAY_NO_SELF_UPDATE", false),
 	}
 
 	logLevel, err := parseLogLevel(os.Getenv("HERDR_RELAY_LOG_LEVEL"))

@@ -11,8 +11,12 @@ import (
 
 func (s *Server) effectiveCapabilitiesFor(herdrStatus herdr.ServerStatus) []string {
 	capabilities := append([]string(nil), protocol.Capabilities...)
-	if s.cfg.Backend == "hc" {
+	if s.cfg.Backend == "hc" || s.cfg.NoSelfUpdate {
 		capabilities = slices.DeleteFunc(capabilities, func(capability string) bool { return capability == "self_update" })
+	}
+	if s.cfg.NoSelfUpdate {
+		// Tells the app this relay is updated by hand, so it is not reported as an outdated one.
+		capabilities = append(capabilities, "updates_managed_locally")
 	}
 	capabilities = append(capabilities, "pi_prompt_unconfirmed")
 	if s.cfg.IdleQuestionProbe {

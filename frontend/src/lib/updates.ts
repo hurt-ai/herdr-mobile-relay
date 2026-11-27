@@ -100,6 +100,7 @@ export function newerVersion(candidate: string, current: string): boolean {
 export function relayNeedsManualBootstrap(
   connection: Pick<RelayConnectionView, 'capabilities'>,
 ): boolean {
+  if (connection.capabilities.includes('updates_managed_locally')) return false;
   return !connection.capabilities.includes('self_update');
 }
 
