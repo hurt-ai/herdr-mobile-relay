@@ -4,6 +4,7 @@
   import ActivityDetail from '$components/ActivityDetail.svelte';
   import ActivityView from '$components/ActivityView.svelte';
   import AgentList from '$components/AgentList.svelte';
+  import DocumentView from '$components/DocumentView.svelte';
   import AgentRail from '$components/AgentRail.svelte';
   import GlobalJump from '$components/GlobalJump.svelte';
   import LockScreen from '$components/LockScreen.svelte';
@@ -142,6 +143,7 @@
     if ($currentView.view === 'launch') return 'Start Agent';
     if ($currentView.view === 'activity') return 'Activity';
     if ($currentView.view === 'activity_detail') return 'Activity';
+    if ($currentView.view === 'document') return 'Document';
     if (activeAgent) return activeAgent.project || displayName(activeAgent);
     if ($currentView.view === 'terminal') return 'Terminal';
     return '🐑 herdr';
@@ -503,6 +505,10 @@
     <ActivityView />
   {:else if $currentView.view === 'activity_detail'}
     <ActivityDetail key={$currentView.key} />
+  {:else if $currentView.view === 'document'}
+    {#key `${$currentView.relayId}\n${$currentView.path}`}
+      <DocumentView relayId={$currentView.relayId} path={$currentView.path} />
+    {/key}
   {:else if $currentView.view === 'history' && activeAgent}
     {@const openingRoute = $currentView}
     {#key openingRoute}

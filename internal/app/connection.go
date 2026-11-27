@@ -18,6 +18,9 @@ func (s *Server) effectiveCapabilitiesFor(herdrStatus herdr.ServerStatus) []stri
 		// Tells the app this relay is updated by hand, so it is not reported as an outdated one.
 		capabilities = append(capabilities, "updates_managed_locally")
 	}
+	if len(s.cfg.DocRoots) > 0 {
+		capabilities = append(capabilities, "document_files")
+	}
 	capabilities = append(capabilities, "pi_prompt_unconfirmed")
 	if s.cfg.IdleQuestionProbe {
 		capabilities = append(capabilities, protocol.IdleQuestionProbeCapability)

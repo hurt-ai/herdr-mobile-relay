@@ -316,6 +316,7 @@ func isolateLoadEnvironment(t *testing.T) {
 	t.Setenv("HERDR_RELAY_TOKEN", "")
 	t.Setenv("HERDR_RELAY_INSTANCE_ID", "")
 	t.Setenv("HERDR_WEB_ROOT", "")
+	t.Setenv("HERDR_RELAY_DOC_ROOTS", "")
 	t.Setenv("HERDR_BIN", "/bin/false")
 	t.Setenv("HERDR_SOCKET_PATH", "")
 	t.Setenv("HERDR_RELAY_POLL_INTERVAL", "")
@@ -334,4 +335,27 @@ func isolateLoadEnvironment(t *testing.T) {
 	t.Setenv("HERDR_RELAY_ENV", "")
 	t.Setenv("HERDR_PLUGIN_CONFIG_DIR", "")
 	t.Setenv("HERDR_RELEASE_ROOT", "")
+}
+
+func TestLoadReadsDocumentRoots(t *testing.T) {
+	isolateLoadEnvironment(t)
+	t.Setenv("HERDR_RELAY_DOC_ROOTS", "/srv/docs::/home/me/vault:")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(cfg.DocRoots) != 2 || cfg.DocRoots[0] != "/srv/docs" || cfg.DocRoots[1] != "/home/me/vault" {
+		t.Fatalf("DocRoots = %#v", cfg.DocRoots)
+	}
+}
+
+func TestLoadRejectsRelativeDocumentRoot(t *testing.T) {
+	isolateLoadEnvironment(t)
+	t.Setenv("HERDR_RELAY_DOC_ROOTS", "/srv/docs:vault")
+
+	_, err := Load()
+	if err == nil || !strings.Contains(err.Error(), "HERDR_RELAY_DOC_ROOTS") {
+		t.Fatalf("error = %v, want a refusal naming HERDR_RELAY_DOC_ROOTS", err)
+	}
 }

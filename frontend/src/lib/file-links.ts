@@ -4,6 +4,8 @@ import type { Agent, RelayConnectionView } from './types';
 export interface FileLinkContext {
   cwd: string;
   home?: string;
+  // The relay that opens Markdown documents by absolute path, wherever the agent works.
+  documents?: string;
 }
 
 export interface FileTarget {
@@ -23,11 +25,12 @@ interface UriSpan extends Span {
 }
 
 export function fileLinkContext(
-  agent: Pick<Agent, 'cwd'>,
+  agent: Pick<Agent, 'cwd'> & Partial<Pick<Agent, 'relay_id'>>,
   connection?: Pick<RelayConnectionView, 'capabilities' | 'home'>,
 ): FileLinkContext | null {
-  if (!agent.cwd || !connection?.capabilities.includes('workspace_inspection')) return null;
-  return { cwd: agent.cwd, home: connection.home };
+  const documents = connection?.capabilities.includes('document_files') ? agent.relay_id : undefined;
+  if (!agent.cwd || !connection?.capabilities.includes('workspace_inspection')) return documents ? { cwd: '', documents } : null;
+  return { cwd: agent.cwd, home: connection.home, documents };
 }
 
 function normalizePath(path: string): string | null {
@@ -123,7 +126,7 @@ export function outsideUnsupportedUris(uris: UriSpan[]) {
 }
 
 export function findFileLinks(text: string, context?: FileLinkContext | null, uriSpans?: UriSpan[]): FileLink[] {
-  if (!context || text.length > 4096 || !text.includes('/')) return [];
+  if (!context?.cwd || text.length > 4096 || !text.includes('/')) return [];
   const uris = uriSpans ?? findUriSpans(text);
   const web = outsideUnsupportedUris(uris)(text, HTTP_URL_PATTERN);
   let address = web.next().value;

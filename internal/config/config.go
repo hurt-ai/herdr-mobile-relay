@@ -41,6 +41,8 @@ type Config struct {
 	ReleaseRoot       string
 	// NoSelfUpdate hides phone-driven updates: a relay built from a private copy must not be replaced by the upstream release.
 	NoSelfUpdate bool
+	// DocRoots are the absolute folders whose Markdown files the phone may open from a link in an answer.
+	DocRoots []string
 
 	GatewayURLs []string
 	// GatewayRegistrationToken is the optional self-hosted registration secret.
@@ -82,6 +84,7 @@ func Load() (*Config, error) {
 		PortMappingEnabled:  envBoolOr("HERDR_REACHABILITY_PORT_MAPPING", true),
 		RearmBootstrap:      envBoolOr("HERDR_RELAY_REARM_BOOTSTRAP", false),
 		NoSelfUpdate:        envBoolOr("HERDR_RELAY_NO_SELF_UPDATE", false),
+		DocRoots:            envListOr("HERDR_RELAY_DOC_ROOTS"),
 	}
 
 	logLevel, err := parseLogLevel(os.Getenv("HERDR_RELAY_LOG_LEVEL"))
@@ -153,6 +156,11 @@ func (c *Config) Addr() string {
 }
 
 func (c *Config) validate() error {
+	for _, root := range c.DocRoots {
+		if !filepath.IsAbs(root) {
+			return fmt.Errorf("invalid HERDR_RELAY_DOC_ROOTS entry %q: want an absolute folder", root)
+		}
+	}
 	if c.Backend != "herdr" && c.Backend != "hc" {
 		return fmt.Errorf("invalid HERDR_RELAY_BACKEND %q: want herdr or hc", c.Backend)
 	}
@@ -331,6 +339,17 @@ func envIntOr(key string, fallback int) int {
 		}
 	}
 	return fallback
+}
+
+// envListOr splits a colon-separated list of paths, dropping empty entries.
+func envListOr(key string) []string {
+	var out []string
+	for _, entry := range strings.Split(os.Getenv(key), ":") {
+		if entry = strings.TrimSpace(entry); entry != "" {
+			out = append(out, entry)
+		}
+	}
+	return out
 }
 
 func envBoolOr(key string, fallback bool) bool {

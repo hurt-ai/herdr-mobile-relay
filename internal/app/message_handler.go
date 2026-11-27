@@ -147,6 +147,8 @@ func (s *Server) handleMessage(ctx context.Context, client *transport.ClientConn
 		s.handleListSlashCommands(client, inbound)
 	case "workspace_tree", "workspace_file", "workspace_git_status", "workspace_git_diff":
 		s.handleWorkspaceInspect(client, inbound)
+	case "document_file":
+		s.handleDocumentFile(client, inbound)
 	case "copy_agent_response":
 		s.copyAgentResponse(client, inbound.RequestID, inbound.PaneID)
 	case "cancel_speech":

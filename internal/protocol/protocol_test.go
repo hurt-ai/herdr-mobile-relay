@@ -433,6 +433,7 @@ func TestActionClassificationFailsClosed(t *testing.T) {
 		{operation: "submit_prompt", class: ActionMutating, coordinated: true, audited: true},
 		{operation: "copy_agent_response", class: ActionMutating},
 		{operation: "workspace_tree", class: ActionReadOnly},
+		{operation: "document_file", class: ActionReadOnly},
 	}
 	for _, test := range tests {
 		metadata, known := ClassifyAction(test.operation)

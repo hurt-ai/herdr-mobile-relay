@@ -1,6 +1,7 @@
 import { get, writable, type Readable } from 'svelte/store';
 import { shouldDeferPairingConnection, shouldRetainSetupFragment } from './config';
 import { agentKind, clientPaneId } from './agents';
+import { documentHash, parseDocumentHash } from './document-route';
 import { parseNotificationTarget } from './protocol';
 import { decodeTargetRoute, encodeTargetRoute, targetRefForAgent, targetRefMatchesAgent } from './resource-id';
 import { listenViewHistory, stampView } from './route-history';
@@ -13,6 +14,7 @@ export type ViewState =
   | { view: 'launch'; relayId?: string; workspaceId?: string; cwd?: string }
   | { view: 'activity' }
   | { view: 'activity_detail'; key: string }
+  | { view: 'document'; relayId: string; path: string }
   | { view: 'terminal'; paneId: string; target?: FrontendTargetRef }
   | {
     view: 'history';
@@ -59,6 +61,9 @@ export function stateFromLocation(locationValue: Pick<Location, 'hash'> = locati
       return { view: 'activity' };
     }
   }
+  const documentTarget = parseDocumentHash(locationValue.hash);
+  if (documentTarget) return { view: 'document', ...documentTarget };
+  if (documentTarget === null) return { view: 'agents' };
   const pane = locationValue.hash.match(/^#pane=(.+)$/);
   if (pane) {
     const target = decodeTargetRoute(pane[1]);
@@ -114,6 +119,7 @@ export function viewUrl(state: ViewState): string {
   }
   if (state.view === 'activity') return '#activity';
   if (state.view === 'activity_detail') return `#activity=${encodeURIComponent(state.key)}`;
+  if (state.view === 'document') return documentHash(state);
   if (state.view === 'terminal') {
     const target = state.target && encodeTargetRoute(state.target);
     return `#pane=${target || encodeURIComponent(state.paneId)}`;

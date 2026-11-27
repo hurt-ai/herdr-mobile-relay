@@ -1,7 +1,15 @@
 import { fileLinksInFragments, findFileLinks, findUriSpans, outsideUnsupportedUris, renderFileLinks, type FileLink, type FileLinkContext } from './file-links';
+import { documentHash } from './document-route';
 import { escapeHtml, HTTP_URL_PATTERN, safeExternalUrl, trimUrlPunctuation } from './rich-output';
 
-const INLINE_MARKUP = /`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)/iyu;
+const INLINE_MARKUP = /`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\((?:https?:\/\/|\/)[^\s)]+\)/iyu;
+const DOCUMENT_PATH = /^\/[^\s<>"'`]*\.(?:md|markdown)$/iu;
+
+// A link to a Markdown file on the relay's machine opens the document screen; without a relay that offers documents it stays text.
+function documentLink(fileLinks: FileLinkContext | null | undefined, path: string, inner: string): string | null {
+  if (!fileLinks?.documents || !DOCUMENT_PATH.test(path)) return null;
+  return `<a href="${escapeHtml(documentHash({ relayId: fileLinks.documents, path }))}" class="document-link">${inner}</a>`;
+}
 const INLINE_PATTERN = new RegExp(`${INLINE_MARKUP.source}|${HTTP_URL_PATTERN.source}`, 'giu');
 // Markdown does not treat a number longer than nine digits as a list number.
 const LIST_ITEM = /^(\s*)(?:([-*+])|(\d{1,9})[.)])(\s+)(.+)$/u;
@@ -74,10 +82,19 @@ function renderInline(value: string, highlight: string, fileLinks?: FileLinkCont
     output += renderProse(index);
     const token = match[0];
     if (token.startsWith('`') && token.endsWith('`')) {
-      output += `<code>${renderOutputText(token.slice(1, -1), highlight, fileLinks)}</code>`;
+      const path = token.slice(1, -1);
+      const code = `<code>${renderOutputText(path, highlight, fileLinks)}</code>`;
+      // Inside the agent's workspace the inspector link already covers a path; the document screen takes the rest.
+      output += (!findFileLinks(path, fileLinks).length && documentLink(fileLinks, path, code)) || code;
     } else if (token.startsWith('**') && token.endsWith('**')) {
       output += `<strong>${renderInline(token.slice(2, -2), highlight, fileLinks)}</strong>`;
     } else if (token.startsWith('[')) {
+      const local = token.match(/^\[([^\]]+)\]\((\/[^\s)]+)\)$/u);
+      if (local) {
+        output += documentLink(fileLinks, local[2], renderOutputText(local[1], highlight)) ?? renderOutputText(token, highlight);
+        cursor = index + token.length;
+        continue;
+      }
       const link = token.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/iu);
       const href = link ? safeExternalUrl(link[2]) : '';
       output += href

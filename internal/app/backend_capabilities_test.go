@@ -92,3 +92,15 @@ func TestCoreBackendWithSelfUpdateOffIsManagedLocally(t *testing.T) {
 		t.Fatalf("capabilities = %v", got)
 	}
 }
+
+// A relay opens linked documents only from folders it was given, and tells the app so.
+func TestDocumentFilesCapabilityFollowsTheConfiguredRoots(t *testing.T) {
+	s := testServer()
+	if slices.Contains(s.effectiveCapabilitiesFor(herdr.ServerStatus{}), "document_files") {
+		t.Fatal("a relay without document folders offers documents")
+	}
+	s.cfg.DocRoots = []string{"/srv/docs"}
+	if !slices.Contains(s.effectiveCapabilitiesFor(herdr.ServerStatus{}), "document_files") {
+		t.Fatal("a relay with document folders does not offer documents")
+	}
+}
