@@ -70,5 +70,21 @@ export function agentOpeningView(
       fallbackToTerminalOnInitialUnavailable: true,
     };
   }
-  return { view: 'terminal', paneId: agent.pane_id, target };
+  return requested === 'conversation'
+    ? { view: 'terminal', paneId: agent.pane_id, target, awaitingConversation: true }
+    : { view: 'terminal', paneId: agent.pane_id, target };
+}
+
+/** The conversation route for a terminal shown only until the agent's history became available. */
+export function awaitedConversationView(
+  view: ViewState,
+  agent: Agent | null,
+  connection: AgentViewConnection | null | undefined,
+): Extract<ViewState, { view: 'history' }> | null {
+  if (view.view !== 'terminal' || !view.awaitingConversation || !agent) return null;
+  if (connection?.status !== 'connected' || connection.inventory?.state !== 'ready') return null;
+  if (!hasConversationHistory(agent, connection)) return null;
+  const target = targetRefForAgent(agent);
+  if (!target) return null;
+  return { view: 'history', paneId: agent.pane_id, target, fallbackToTerminalOnInitialUnavailable: true };
 }

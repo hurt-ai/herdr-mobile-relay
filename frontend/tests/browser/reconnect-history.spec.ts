@@ -46,14 +46,14 @@ test('an open conversation comes back after the relay restarts', async ({ page }
   await expect(page.getByText(ANSWER, { exact: true })).toBeVisible();
 });
 
-test('a terminal opened before history existed offers the conversation after the relay restarts', async ({ page }) => {
+test('a terminal shown only because history was missing turns into the conversation after the relay restarts', async ({ page }) => {
   await openSupervisor(page, supervisor(1, ''));
   await expect(page.getByRole('main', { name: 'Terminal for Supervisor' })).toBeVisible();
 
   await reconnect(page, supervisor(1, 'session-after-restart'));
 
-  await expect(page.getByRole('main', { name: 'Terminal for Supervisor' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Conversation history' })).toBeEnabled();
+  await expect(page.getByText(ANSWER, { exact: true })).toBeVisible();
+  await expect(page.getByRole('main', { name: 'Terminal for Supervisor' })).toHaveCount(0);
 });
 
 test('a new session that started while the phone was away is not adopted silently', async ({ page }) => {

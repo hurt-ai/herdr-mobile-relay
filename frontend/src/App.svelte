@@ -17,7 +17,7 @@
   import Button from '$components/ui/Button.svelte';
   import Toast from '$components/ui/Toast.svelte';
   import { agentOpeningRoute } from '$lib/agent-navigation';
-  import { hasConversationHistory } from '$lib/agent-view';
+  import { awaitedConversationView, hasConversationHistory } from '$lib/agent-view';
   import { activityForNotification } from '$lib/activity';
   import { observeAgentAttention } from '$lib/attention.svelte';
   import {
@@ -101,6 +101,10 @@
   });
   const activeConnection = $derived(activeAgent ? $connections.get(activeAgent.relay_id) : null);
   const conversationHistoryAvailable = $derived(hasConversationHistory(activeAgent, activeConnection));
+  $effect(() => {
+    const next = awaitedConversationView($currentView, activeAgent, activeConnection);
+    if (next) replaceView(next);
+  });
   $effect(() => {
     if ($currentView.view !== 'history' || !activeAgent || conversationHistoryComponent
       || conversationHistoryLoading || conversationHistoryFailedRoute === $currentView) return;

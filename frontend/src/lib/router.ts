@@ -15,7 +15,8 @@ export type ViewState =
   | { view: 'activity' }
   | { view: 'activity_detail'; key: string }
   | { view: 'document'; relayId: string; path: string }
-  | { view: 'terminal'; paneId: string; target?: FrontendTargetRef }
+  // awaitingConversation: the person wanted the conversation, but the app had none to show when it opened.
+  | { view: 'terminal'; paneId: string; target?: FrontendTargetRef; awaitingConversation?: true }
   | {
     view: 'history';
     paneId: string;
