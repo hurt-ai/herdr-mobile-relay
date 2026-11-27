@@ -23,6 +23,16 @@ project follows [Semantic Versioning](https://semver.org/).
   one-time manual update.
 - `scripts/hurt-serve.sh` runs the relay on herdr-core under a process
   supervisor, with the state of an earlier install.
+- The home list can follow the farm's shape: **Settings → Agents → Agent List**
+  chooses Farm (the default) or Activity on each device. Farm shows a section
+  per computer, its workspaces in desktop order and their tabs in Herdr's order,
+  so the list keeps its shape between turns.
+
+### Fixed
+
+- On herdr-core, tabs reach the phone in Herdr's order: by `herdr.tab.order`
+  among their terminals, then tabs without it. Previously they followed the
+  layout document, so the tab Herdr shows first could be listed fourth.
 
 ## [0.27.0] - 2026-11-23
 
