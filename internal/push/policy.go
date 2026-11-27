@@ -190,6 +190,9 @@ func newPolicyEngine(path string) (*PolicyEngine, error) {
 		if err := json.Unmarshal(data, &p.state); err != nil {
 			return nil, fmt.Errorf("decode push policies: %w", err)
 		}
+		for deviceID, policy := range p.state.Policies {
+			p.state.Policies[deviceID] = withDefaultCategories(policy)
+		}
 	} else if !os.IsNotExist(err) {
 		return nil, fmt.Errorf("read push policies: %w", err)
 	}
@@ -202,6 +205,20 @@ func newPolicyEngine(path string) (*PolicyEngine, error) {
 	return p, nil
 }
 
+// withDefaultCategories fills every category the policy does not name with its default: a policy
+// saved before a category existed, or by an app that does not show it, must not silence it.
+func withDefaultCategories(policy DevicePolicy) DevicePolicy {
+	categories := make(map[Category]bool, len(policy.Categories))
+	for category, enabled := range DefaultDevicePolicy(policy.DeviceID, policy.Locale).Categories {
+		categories[category] = enabled
+	}
+	for category, enabled := range policy.Categories {
+		categories[category] = enabled
+	}
+	policy.Categories = categories
+	return policy
+}
+
 func normalizePolicy(policy DevicePolicy) (DevicePolicy, error) {
 	if strings.TrimSpace(policy.DeviceID) == "" {
 		return DevicePolicy{}, errors.New("push_device_required")
@@ -210,9 +227,7 @@ func normalizePolicy(policy DevicePolicy) (DevicePolicy, error) {
 	if policy.Settle < 0 || policy.Cooldown < 0 {
 		return DevicePolicy{}, errors.New("push_invalid_duration")
 	}
-	if policy.Categories == nil {
-		policy.Categories = DefaultDevicePolicy(policy.DeviceID, policy.Locale).Categories
-	}
+	policy = withDefaultCategories(policy)
 	allowed := map[Category]bool{
 		CategoryAttention: true, CategoryQuestion: true, CategoryBrief: true,
 		CategoryFinished: true, CategoryUpdate: true, CategoryTest: true,

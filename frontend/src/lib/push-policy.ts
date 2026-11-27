@@ -5,6 +5,7 @@ export const PUSH_CATEGORIES = [
   'finished',
   'update',
   'test',
+  'participation',
 ] as const;
 
 export type PushCategory = typeof PUSH_CATEGORIES[number];
@@ -65,6 +66,7 @@ export const DEFAULT_PUSH_CATEGORIES: Record<PushCategory, boolean> = {
   finished: false,
   update: true,
   test: true,
+  participation: true,
 };
 
 export function defaultDevicePushPolicy(deviceId: string, locale = 'en'): DevicePushPolicy {

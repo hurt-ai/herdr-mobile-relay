@@ -23,8 +23,9 @@
     question: { label: 'Questions', detail: 'An agent needs your answer.' },
     finished: { label: 'Finished', detail: 'An agent finished.' },
     test: { label: 'Test notifications', detail: 'Delivery checks for this device.' },
+    participation: { label: 'Farm questions and refusals', detail: 'A head on the farm asks you or was refused.' },
   };
-  const CONFIGURABLE_CATEGORIES: ConfigurableCategory[] = ['attention', 'question', 'finished', 'test'];
+  const CONFIGURABLE_CATEGORIES: ConfigurableCategory[] = ['attention', 'question', 'finished', 'participation', 'test'];
 
   let {
     scopes = [],
