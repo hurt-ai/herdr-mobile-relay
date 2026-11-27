@@ -19,12 +19,12 @@
     sortedAgents,
     tabName,
   } from '$lib/agents';
-  import { hiddenServers, homeLayout, setServerHidden } from '$lib/preferences';
+  import { agentListMode, hiddenServers, homeLayout, setServerHidden } from '$lib/preferences';
   import { answerFailureToast, returnedInteraction } from '$lib/questions';
   import type { CommandError } from '$lib/command-error';
   import { relayStore } from '$lib/store';
   import type { Agent, QuestionInteraction, RelayConfig, RelayConnectionView, RelayWorkspace } from '$lib/types';
-  import { homeRelativePath, informativePath, workspaceGroupTrees, workspaceGroups, workspaceRecordsFor, workspaceProvenance, workspaceStateTone, type WorkspaceGroup, type WorkspaceGroupTree, type WorkspaceTab } from '$lib/workspaces';
+  import { farmSections, homeRelativePath, informativePath, workspaceGroupTrees, workspaceGroups, workspaceRecordsFor, workspaceProvenance, workspaceStateTone, type WorkspaceGroup, type WorkspaceGroupTree, type WorkspaceTab } from '$lib/workspaces';
 
   let {
     agents: allAgents,
@@ -101,6 +101,8 @@
   const workingAgents = $derived(backgroundAgents.filter((agent) => agentStatusGroup(agent) === 'working'));
   const doneAgents = $derived(backgroundAgents.filter((agent) => agentStatusGroup(agent) === 'done'));
   const mixedLayout = $derived($homeLayout === 'mixed');
+  const farmMode = $derived($agentListMode === 'farm');
+  const farmHosts = $derived(farmMode ? farmSections(agents, workspaces) : []);
   const doneWorkspaces = $derived(mixedLayout ? [] : workspaceGroupTrees(workspaceGroups(
     doneAgents,
     workspaceRecordsFor(doneAgents, agents, workspaces, false),
@@ -635,6 +637,14 @@
     <div class="empty-state" role="status">Waiting for relays…</div>
   {/if}
 
+  {#if farmMode}
+    {#each farmHosts as section (section.key)}
+      <section class="agent-section" aria-labelledby={`farm-host-${section.key}`}>
+        <h2 id={`farm-host-${section.key}`} class="section-heading">{section.host}</h2>
+        {@render workspaceGrid(section.trees, true, 'mixed')}
+      </section>
+    {/each}
+  {:else}
   {#each statusDefinitions as [group, title, tone] (group)}
     {@const visible = sortedAgents(agents.filter((agent) => agentStatusGroup(agent) === group))}
     {#if visible.length}
@@ -683,5 +693,6 @@
     <section class="agent-section workspace-section" aria-label="Workspaces">
       {@render workspaceGrid(mixedWorkspaces, mixedWorkspaces.length === 1, 'mixed')}
     </section>
+  {/if}
   {/if}
 </main>

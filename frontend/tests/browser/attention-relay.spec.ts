@@ -51,6 +51,8 @@ test('drives captured attention panes through the real relay', async ({ page }) 
       url: relayURL,
       token: 'attention-browser-test-key-32byt',
     }]));
+    // The captured attention journeys assert the status-section home.
+    localStorage.setItem('herdr_agent_list_mode', 'activity');
   }, { relayURL: wsURL });
   await page.goto('/');
 
@@ -268,6 +270,7 @@ test('browses a full conversation through the real relay', async ({ page }) => {
       token: 'attention-browser-test-key-32byt',
     }]));
     localStorage.setItem('herdr_default_agent_view', 'conversation');
+    localStorage.setItem('herdr_agent_list_mode', 'activity');
   }, { relayURL: wsURL });
   await page.goto('/');
 

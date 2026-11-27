@@ -11,6 +11,8 @@
   import Button from '$components/ui/Button.svelte';
   import Card from '$components/ui/Card.svelte';
   import {
+    AGENT_LIST_MODE_LABELS,
+    AGENT_LIST_MODES,
     AGENT_VIEW_LABELS,
     AGENT_VIEWS,
     APP_ASSET_VERSION,
@@ -43,9 +45,11 @@
     stopSpeech,
   } from '$lib/speech';
   import {
+    agentListMode,
     defaultAgentView,
     homeLayout,
     interfaceSize,
+    setAgentListMode,
     setDefaultAgentView,
     setHomeLayout,
     setInterfaceSize,
@@ -656,6 +660,18 @@
       {/each}
     </fieldset>
     <p class="hint">Saved on this device. Used when opening an agent unless that pane has its own setting. Conversation falls back to Terminal when a native transcript is unavailable.</p>
+    <fieldset class="choice-grid compact-grid">
+      <legend>Agent List</legend>
+      {#each AGENT_LIST_MODES as item (item)}
+        <button
+          class:active={$agentListMode === item}
+          type="button"
+          aria-pressed={$agentListMode === item}
+          onclick={() => setAgentListMode(item)}
+        >{AGENT_LIST_MODE_LABELS[item]}</button>
+      {/each}
+    </fieldset>
+    <p class="hint">Saved on this device. Farm groups agents by computer and workspace, with tabs in Herdr's desktop order. Activity keeps the status feed sorted by the last turn.</p>
   </Card>
 
   <Card>

@@ -234,6 +234,56 @@ export function workspaceRecordsFor(
   return workspaces.filter((workspace) => selected.has(workspaceKey(workspace.relay_id, workspace.workspace_id)));
 }
 
+export interface FarmHostSection {
+  key: string;
+  host: string;
+  trees: WorkspaceGroupTree[];
+}
+
+// A tab with no `tab_order` sits at the end of its herd, named, so panes from
+// a relay predating the field still appear instead of vanishing.
+function compareFarmTabs(left: WorkspaceTab, right: WorkspaceTab): number {
+  const leftMissing = left.order === Number.MAX_SAFE_INTEGER;
+  const rightMissing = right.order === Number.MAX_SAFE_INTEGER;
+  if (leftMissing !== rightMissing) return leftMissing ? 1 : -1;
+  if (!leftMissing) return left.order - right.order;
+  return left.label.localeCompare(right.label, undefined, { sensitivity: 'base' });
+}
+
+/**
+ * The home list in the farm's shape: a section per computer, herds in desktop
+ * workspace order, tabs in `tab_order`. Stable between turns, unlike the
+ * activity-sorted `workspaceGroups`.
+ */
+export function farmSections(agents: Agent[], workspaces: RelayWorkspace[] = []): FarmHostSection[] {
+  const groups = workspaceGroups(agents, workspaces);
+  for (const group of groups) {
+    group.tabs = [...group.tabs].sort(compareFarmTabs);
+  }
+  const byHost = new Map<string, FarmHostSection>();
+  for (const tree of workspaceGroupTrees(groups)) {
+    const relayId = tree.workspace.relayId;
+    let section = byHost.get(relayId);
+    if (!section) {
+      section = {
+        key: relayId,
+        host: tree.workspace.host || tree.workspace.relayLabel || relayId,
+        trees: [],
+      };
+      byHost.set(relayId, section);
+    }
+    section.trees.push(tree);
+  }
+  const sections = [...byHost.values()];
+  for (const section of sections) {
+    section.trees.sort((left, right) =>
+      left.workspace.number - right.workspace.number
+      || left.workspace.label.localeCompare(right.workspace.label, undefined, { sensitivity: 'base' }));
+  }
+  return sections.sort((left, right) =>
+    left.host.localeCompare(right.host, undefined, { sensitivity: 'base' }));
+}
+
 export function relayWorkspaceTrees(workspaces: RelayWorkspace[]): RelayWorkspaceTree[] {
   const parents = repositoryWorkspaces(workspaces);
   const children = new Map<string, RelayWorkspace[]>();

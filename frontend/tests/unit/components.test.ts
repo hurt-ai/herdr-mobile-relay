@@ -17,7 +17,7 @@ import { AttachmentBatchController } from '$lib/attachments';
 import { clearPromptDraft } from '$lib/prompt-drafts';
 import { reloadRisk } from '$lib/reload-guard';
 import { targetRefForAgent } from '$lib/resource-id';
-import { hiddenServers, setHomeLayout, setServerHidden } from '$lib/preferences';
+import { agentListMode, hiddenServers, setHomeLayout, setServerHidden } from '$lib/preferences';
 import type { Agent, AgentProfile, CommandResult, QuestionInteraction, RelayConnectionView, RelayWorkspace, SlashCommandCatalog, WorktreeListing } from '$lib/types';
 import { MockWebSocket } from '../support/relay';
 
@@ -412,6 +412,7 @@ describe('accessible Svelte interactions', () => {
   });
 
   it('opens agents and submits approval buttons by role', async () => {
+    agentListMode.set('activity');
     const user = userEvent.setup();
     const onopen = vi.fn();
     const respond = vi.spyOn(relayStore, 'respond').mockResolvedValue(true);
@@ -876,6 +877,7 @@ describe('accessible Svelte interactions', () => {
   it('groups working agents by workspace while keeping inactive workspaces separate', () => {
     // The by-state sections are opt-in since 0.17.10; this defends their
     // grouping when selected.
+    agentListMode.set('activity');
     setHomeLayout('state');
     const named: Agent = {
       relay_id: 'fedora', relay_label: 'Fedora', raw_pane_id: 'w2:p1', pane_id: 'fedora::w2:p1',

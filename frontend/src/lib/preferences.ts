@@ -4,6 +4,8 @@ import {
   DEFAULT_AGENT_VIEW_KEY,
   PANE_AGENT_VIEW_OVERRIDES_KEY,
   HIDDEN_SERVERS_KEY,
+  AGENT_LIST_MODE_KEY,
+  AGENT_LIST_MODES,
   HOME_LAYOUT_KEY,
   HOME_LAYOUTS,
   INTERFACE_SIZE_KEY,
@@ -19,6 +21,7 @@ import {
   THEME_KEY,
   THEME_TERMINAL_SCHEMES,
   THEMES,
+  type AgentListMode,
   type AgentView,
   type HomeLayout,
   type InterfaceSize,
@@ -125,6 +128,17 @@ export const { store: terminalRefreshInterval, set: setTerminalRefreshInterval }
 export const { store: homeLayout, set: setHomeLayout } = persistedPreference<HomeLayout>(
   HOME_LAYOUT_KEY,
   savedChoice(localStorage.getItem(HOME_LAYOUT_KEY), HOME_LAYOUTS, 'mixed'),
+);
+export function readAgentListMode(storage?: Pick<Storage, 'getItem'>): AgentListMode {
+  try {
+    return savedChoice((storage || localStorage).getItem(AGENT_LIST_MODE_KEY), AGENT_LIST_MODES, 'farm');
+  } catch {
+    return 'farm';
+  }
+}
+export const { store: agentListMode, set: setAgentListMode } = persistedPreference<AgentListMode>(
+  AGENT_LIST_MODE_KEY,
+  readAgentListMode(),
 );
 const hiddenServersPreference = persistedPreference(HIDDEN_SERVERS_KEY, readHiddenServers(), JSON.stringify);
 export const hiddenServers = hiddenServersPreference.store;

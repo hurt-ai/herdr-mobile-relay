@@ -13,6 +13,7 @@ export const TERMINAL_RESIZE_SESSION_KEY = 'herdr_terminal_resize_session';
 export const TERMINAL_HEIGHT_LEASE_KEY = 'herdr_terminal_height_lease';
 export const TERMINAL_WAKE_LOCK_KEY = 'herdr_terminal_wake_lock';
 export const HOME_LAYOUT_KEY = 'herdr_home_workspace_layout';
+export const AGENT_LIST_MODE_KEY = 'herdr_agent_list_mode';
 export const DEVICE_LOCK_KEY = 'herdr_require_device_unlock';
 export const DEVICE_CREDENTIAL_KEY = 'herdr_device_unlock_credential';
 export const PUSH_ENABLED_KEY = 'herdr_push_enabled';
@@ -53,6 +54,12 @@ export const TERMINAL_REFRESH_OPTIONS = [100, 250, 500, 1_000] as const;
 export type TerminalRefreshInterval = (typeof TERMINAL_REFRESH_OPTIONS)[number];
 export const HOME_LAYOUTS = ['state', 'mixed'] as const;
 export type HomeLayout = (typeof HOME_LAYOUTS)[number];
+export const AGENT_LIST_MODES = ['farm', 'activity'] as const;
+export type AgentListMode = (typeof AGENT_LIST_MODES)[number];
+export const AGENT_LIST_MODE_LABELS: Record<AgentListMode, string> = {
+  farm: 'Farm',
+  activity: 'Activity',
+};
 export const AGENT_VIEWS = ['terminal', 'conversation'] as const;
 export type AgentView = (typeof AGENT_VIEWS)[number];
 export const AGENT_VIEW_LABELS: Record<AgentView, string> = {

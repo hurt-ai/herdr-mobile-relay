@@ -5,6 +5,7 @@ import AgentList from '$components/AgentList.svelte';
 import GlobalJump from '$components/GlobalJump.svelte';
 import TerminalView from '$components/TerminalView.svelte';
 import { relayStore } from '$lib/store';
+import { agentListMode } from '$lib/preferences';
 import type { Agent, RelayConnectionView } from '$lib/types';
 
 function agent(overrides: Partial<Agent> = {}): Agent {
@@ -44,6 +45,7 @@ describe('adopted navigation and terminal controls', () => {
   });
 
   it('keeps an opened workspace expanded across agent snapshots', async () => {
+    agentListMode.set('activity');
     const user = userEvent.setup();
     const now = Date.now();
     const primary = agent({
@@ -86,6 +88,7 @@ describe('adopted navigation and terminal controls', () => {
   });
 
   it('names the computer once per workspace and gives every agent its directory', () => {
+    agentListMode.set('activity');
     const working = agent({
       status: 'working',
       tab_id: 'tab-1',
