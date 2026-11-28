@@ -70,6 +70,37 @@ func TestAncestor(t *testing.T) {
 	}
 }
 
+func TestAgentPID(t *testing.T) {
+	// hook 100 -> hook shell 90 -> agent 50 -> terminal shell 10 -> core 5
+	tree := map[int]int{100: 90, 90: 50, 50: 10, 10: 5}
+	parent := func(_ context.Context, pid int) (int, error) {
+		if next, ok := tree[pid]; ok {
+			return next, nil
+		}
+		return 0, errors.New("gone")
+	}
+	for _, tt := range []struct {
+		name                    string
+		foreground, shell, self int
+		want                    int
+		ok                      bool
+	}{
+		{"shell still in front", 10, 10, 100, 50, true},
+		{"agent already in front", 50, 10, 100, 50, true},
+		{"root is the agent", 50, 0, 100, 50, true},
+		{"foreground not our ancestor", 77, 10, 100, 0, false},
+		{"shell not our ancestor", 77, 77, 100, 0, false},
+		{"no foreground", 0, 10, 100, 0, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := agentPID(t.Context(), tt.foreground, tt.shell, tt.self, parent)
+			if ok != tt.ok || ok && got != tt.want {
+				t.Fatalf("got %d %v, want %d %v", got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}
+
 type unreadable struct{}
 
 func (unreadable) Read([]byte) (int, error) { panic("stdin read outside core") }

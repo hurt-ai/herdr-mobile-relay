@@ -13,7 +13,7 @@ import (
 )
 
 func TestReportTransport(t *testing.T) {
-	for _, mode := range []string{"success", "get error", "unrelated pid", "no foreground", "label error", "bad hello"} {
+	for _, mode := range []string{"success", "get error", "unrelated pid", "no foreground", "label error", "bad hello", "shell foreground", "stranger shell"} {
 		t.Run(mode, func(t *testing.T) {
 			root, err := os.MkdirTemp("/tmp", "as-")
 			if err != nil {
@@ -68,7 +68,13 @@ func TestReportTransport(t *testing.T) {
 							if mode == "unrelated pid" {
 								pid = os.Getpid()
 							}
+							if mode == "stranger shell" {
+								pid = 1 << 30
+							}
 							term := map[string]any{"address": "t1", "pid": pid, "state": "live"}
+							if mode == "shell foreground" || mode == "stranger shell" {
+								term["argv"] = []string{"/bin/zsh", "-l"}
+							}
 							if mode != "no foreground" {
 								term["foreground"] = map[string]int{"pid": pid}
 							}
@@ -99,8 +105,13 @@ func TestReportTransport(t *testing.T) {
 			wg.Wait()
 			mu.Lock()
 			defer mu.Unlock()
-			if mode == "success" || mode == "label error" {
-				if len(labels) != 2 || labels["herdr-mobile-relay.session"] != "abc" || labels["herdr-mobile-relay.pid"] != strconv.Itoa(os.Getppid()) {
+			if mode == "success" || mode == "label error" || mode == "shell foreground" {
+				want := os.Getppid()
+				if mode == "shell foreground" {
+					// The shell still holds the foreground; the agent is its child on our chain.
+					want = os.Getpid()
+				}
+				if len(labels) != 2 || labels["herdr-mobile-relay.session"] != "abc" || labels["herdr-mobile-relay.pid"] != strconv.Itoa(want) {
 					t.Fatalf("labels: %v", labels)
 				}
 			} else if labels != nil {

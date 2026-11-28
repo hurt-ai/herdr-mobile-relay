@@ -104,8 +104,8 @@ func Run(agent string, input io.Reader) {
 		if err != nil {
 			return
 		}
-		pid := info.ForegroundProcessGroupID
-		if !ancestor(ctx, pid, os.Getpid(), parentPID) {
+		pid, ok := agentPID(ctx, info.ForegroundProcessGroupID, info.ShellPID, os.Getpid(), parentPID)
+		if !ok {
 			return
 		}
 		_ = client.ReportSession(ctx, terminal, id, pid)
@@ -116,24 +116,41 @@ func Run(agent string, input io.Reader) {
 	}
 }
 
+// agentPID: core may still report the shell while its new agent runs this hook, so take the shell's child on our chain.
+func agentPID(ctx context.Context, foreground, shell, self int, parent func(context.Context, int) (int, error)) (int, bool) {
+	if foreground <= 1 {
+		return 0, false
+	}
+	if shell > 0 && foreground == shell {
+		return childOf(ctx, shell, self, parent)
+	}
+	return foreground, ancestor(ctx, foreground, self, parent)
+}
+
 func ancestor(ctx context.Context, target, child int, parent func(context.Context, int) (int, error)) bool {
+	_, ok := childOf(ctx, target, child, parent)
+	return ok
+}
+
+// childOf walks up from child and returns the process whose parent is target.
+func childOf(ctx context.Context, target, child int, parent func(context.Context, int) (int, error)) (int, bool) {
 	if target <= 1 {
-		return false
+		return 0, false
 	}
 	for range 64 {
 		if ctx.Err() != nil || child <= 1 {
-			return false
+			return 0, false
 		}
 		next, err := parent(ctx, child)
 		if err != nil || next <= 0 || next == child {
-			return false
+			return 0, false
 		}
 		if next == target {
-			return true
+			return child, true
 		}
 		child = next
 	}
-	return false
+	return 0, false
 }
 
 func parentPID(ctx context.Context, pid int) (int, error) {
