@@ -284,6 +284,24 @@ export function farmSections(agents: Agent[], workspaces: RelayWorkspace[] = [])
     left.host.localeCompare(right.host, undefined, { sensitivity: 'base' }));
 }
 
+/**
+ * The heading of one herd the way Herdr's own Herd section writes it: the
+ * machine, then the herd. The directory stays off the heading and on the
+ * card title attribute, where it is available without being the name.
+ */
+export function herdHeader(group: Pick<WorkspaceGroup, 'host' | 'label'>): string {
+  return `${group.host} · ${group.label}`;
+}
+
+/**
+ * A herd's heads in farm order: by tab `tab_order`, and within a tab by
+ * activity. The tabs come already sorted from `workspaceGroups`; they are
+ * sorted again here so the result never depends on the caller having done it.
+ */
+export function railAgents(group: WorkspaceGroup): Agent[] {
+  return [...group.tabs].sort(compareFarmTabs).flatMap((tab) => tab.agents);
+}
+
 export function relayWorkspaceTrees(workspaces: RelayWorkspace[]): RelayWorkspaceTree[] {
   const parents = repositoryWorkspaces(workspaces);
   const children = new Map<string, RelayWorkspace[]>();
