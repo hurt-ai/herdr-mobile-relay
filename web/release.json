@@ -1,23 +1,23 @@
 {
   "schema": 1,
   "version": "0.27.0",
-  "assets": 527,
-  "build": "2701a61eadb57395e37b904100b7ae7d864c2894b3d4df380bd5662b395248d8",
-  "entry": "/builds/0.27.0-527-2701a61eadb57395/index.html",
+  "assets": 528,
+  "build": "528801b3e6b0fd1582f49a9992c1f3c7a37d289a955d96e4fff6cbd370fb315c",
+  "entry": "/builds/0.27.0-528-528801b3e6b0fd15/index.html",
   "files": {
     "entry": {
-      "path": "builds/0.27.0-527-2701a61eadb57395/index.html",
-      "sha256": "38a2be72e3e5c804d6d75bfd17ffe2a1b77b9eeabc5ee21065092c61c07d9141",
-      "integrity": "sha256-OKK+cuPlyATW11v9F//iobd7nuq8XuIQZQksYcB9kUE=",
-      "brotli_sha256": "d4485b5a0c0315d66c906f97a946eb63fa9aa9df305b17451bc7cdc730793f8c",
-      "brotli_integrity": "sha256-1EhbWgwDFdZskG+XqUbrY/qaqd8wWxdFG8fNxzB5P4w="
+      "path": "builds/0.27.0-528-528801b3e6b0fd15/index.html",
+      "sha256": "0097b9513e0f50d83be314aa9f3115a9d0d9ce3b5e2446e7f554bd995be57a32",
+      "integrity": "sha256-AJe5UT4PUNg74xSqnzEVqdDZzjteJEbn9VS9mVvlejI=",
+      "brotli_sha256": "c0f9ac80ea6f1cfd6d763db13abd0b85ad2ef94ffc3c03e387fecf25938ce76f",
+      "brotli_integrity": "sha256-wPmsgOpvHP1tdj2xOr0Lha0u+U/8PAPjh/7PJZOM528="
     },
     "javascript": {
-      "path": "assets/app-8791e5b066be74df7dbe9a08fa22d139d687874e6f16fdf2320e617b895177bc.js",
-      "sha256": "8791e5b066be74df7dbe9a08fa22d139d687874e6f16fdf2320e617b895177bc",
-      "integrity": "sha256-h5HlsGa+dN99vpoI+iLROdaHh05vFv3yMg5he4lRd7w=",
-      "brotli_sha256": "135e4d61c11c9efa4c862ac8e9e5723e143f8abd102d3c71c7ff5c86506cd66e",
-      "brotli_integrity": "sha256-E15NYcEcnvpMhirI6eVyPhQ/ir0QLTxxx/9chlBs1m4="
+      "path": "assets/app-67a9b955c78779f75cc9a7a4e4755ce3944628adbda5c6e40744a27549a7a297.js",
+      "sha256": "67a9b955c78779f75cc9a7a4e4755ce3944628adbda5c6e40744a27549a7a297",
+      "integrity": "sha256-Z6m5VceHefdcyaek5HVc45RGKK29pcbkB0SidUmnopc=",
+      "brotli_sha256": "4da12359f664f6535185eff0be9bba63e677ea3df12c236606d8871a31ddd94f",
+      "brotli_integrity": "sha256-TaEjWfZk9lNRhe/wvpu6Y+Z36j3xLCNmBtiHGjHd2U8="
     },
     "stylesheet": {
       "path": "assets/app-a2cbf1f1dd3cd647475fe4fbbc8aa9336e9a3942dd43add22e65cf11b2fb7057.css",
