@@ -127,10 +127,12 @@ func (c *Client) listedTerminals(ctx context.Context) ([]terminal, error) {
 // tabOrderLabel is the label Herdr places a tab by: the least value among its terminals.
 const tabOrderLabel = "herdr.tab.order"
 
-// orderTabs puts each space's tabs in Herdr's order: tabs with a herdr.tab.order
-// label first, by the least value among their terminals, then the rest as they
-// were. Tab numbers stay as assigned; they are identities, not positions.
-func orderTabs(tabs []herdr.Tab, terminals []terminal) {
+// orderTabs puts each space's tabs in Herdr's order: the layout document mirrors
+// the window as it is now, so tabs it lists come first, in document order. Tabs
+// with no document entry fall back to the herdr.tab.order label: the least value
+// among their terminals first, then the rest as they were. Tab numbers stay as
+// assigned; they are identities, not positions.
+func orderTabs(tabs []herdr.Tab, terminals []terminal, docTabs map[[2]string]int) {
 	order := make(map[[2]string]int)
 	for _, t := range terminals {
 		value, err := strconv.Atoi(t.Labels[tabOrderLabel])
@@ -152,6 +154,14 @@ func orderTabs(tabs []herdr.Tab, terminals []terminal) {
 		left, right := tabs[i], tabs[j]
 		if left.WorkspaceID != right.WorkspaceID {
 			return space[left.WorkspaceID] < space[right.WorkspaceID]
+		}
+		leftDoc, leftInDoc := docTabs[[2]string{left.WorkspaceID, left.ID}]
+		rightDoc, rightInDoc := docTabs[[2]string{right.WorkspaceID, right.ID}]
+		if leftInDoc != rightInDoc {
+			return leftInDoc
+		}
+		if leftInDoc {
+			return leftDoc < rightDoc
 		}
 		leftOrder, leftHas := order[[2]string{left.WorkspaceID, left.ID}]
 		rightOrder, rightHas := order[[2]string{right.WorkspaceID, right.ID}]
@@ -275,10 +285,15 @@ func (c *Client) topology(ctx context.Context) ([]herdr.Workspace, []herdr.Tab, 
 		spaces[space].TabCount++
 		tabs = append(tabs, herdr.Tab{ID: id, WorkspaceID: key[0], Label: name, Cwd: cwd, Number: spaces[space].TabCount})
 	}
+	docTabs := make(map[[2]string]int)
 	for _, s := range doc.Value.Spaces {
 		i := addSpace(s.ID, s.Name, s.Folder)
-		for _, t := range s.Tabs {
+		for pos, t := range s.Tabs {
+			key := [2]string{spaces[i].ID, t.ID}
 			addTab(i, t.ID, t.Name, s.Folder)
+			if _, ok := docTabs[key]; !ok {
+				docTabs[key] = pos
+			}
 		}
 	}
 	for _, p := range panes {
@@ -286,7 +301,7 @@ func (c *Client) topology(ctx context.Context) ([]herdr.Workspace, []herdr.Tab, 
 		spaces[i].PaneCount++
 		addTab(i, p.TabID, p.TabID, p.Cwd)
 	}
-	orderTabs(tabs, listed)
+	orderTabs(tabs, listed, docTabs)
 	return spaces, tabs, panes, nil
 }
 

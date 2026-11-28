@@ -196,38 +196,83 @@ func TestIdentityConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
-// Herdr places a tab by the least herdr.tab.order of its terminals and leaves
-// unordered tabs in place after them; the phone has to list them the same way.
-func TestTabListFollowsTabOrderLabels(t *testing.T) {
-	terminals := `[
- {"address":"t1","pid":1,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"dog"},"cwd":"/h"},
- {"address":"t2","pid":2,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"vet","herdr.tab.order":"x"},"cwd":"/h"},
- {"address":"t3","pid":3,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"sheep","herdr.tab.order":"3"},"cwd":"/h"},
- {"address":"t4","pid":4,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"supervisor","herdr.tab.order":"1"},"cwd":"/h"},
- {"address":"t5","pid":5,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"herder","herdr.tab.order":"2"},"cwd":"/h"},
- {"address":"t6","pid":6,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"herder","herdr.tab.order":"5"},"cwd":"/h"},
- {"address":"t7","pid":7,"state":"live","labels":{"herdr.space":"other","herdr.tab":"late","herdr.tab.order":"2"},"cwd":"/o"},
- {"address":"t8","pid":8,"state":"live","labels":{"herdr.space":"other","herdr.tab":"early","herdr.tab.order":"1"},"cwd":"/o"}
- ]`
-	doc := `{"value":{"spaces":[{"id":"herd","name":"Herd","folder":"/h","tabs":[{"id":"dog","name":"dog"},{"id":"vet","name":"vet"},{"id":"spare","name":"spare"},{"id":"supervisor","name":"supervisor"},{"id":"herder","name":"herder"},{"id":"sheep","name":"sheep"}]}]}}`
-	tabs, err := scriptedCore(t, terminals, doc).TabList(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	type placed struct {
-		space, id string
-		number    int
-	}
+type placed struct {
+	space, id string
+	number    int
+}
+
+func placedTabs(tabs []herdr.Tab) []placed {
 	got := make([]placed, 0, len(tabs))
 	for _, tab := range tabs {
 		got = append(got, placed{tab.WorkspaceID, tab.ID, tab.Number})
 	}
-	want := []placed{
-		{"herd", "supervisor", 4}, {"herd", "herder", 5}, {"herd", "sheep", 6},
-		{"herd", "dog", 1}, {"herd", "vet", 2}, {"herd", "spare", 3},
-		{"other", "early", 2}, {"other", "late", 1},
+	return got
+}
+
+// The layout document mirrors the window Herdr shows now: tabs it lists keep
+// document order even when herdr.tab.order labels name another one. Seven tabs
+// sit in one space; their labels order them differently than the document does.
+func TestTabListOrdersTabsFromDocument(t *testing.T) {
+	terminals := `[
+ {"address":"t1","pid":1,"state":"live","labels":{"herdr.space":"work","herdr.tab":"a","herdr.tab.order":"1"},"cwd":"/w"},
+ {"address":"t2","pid":2,"state":"live","labels":{"herdr.space":"work","herdr.tab":"b","herdr.tab.order":"2"},"cwd":"/w"},
+ {"address":"t3","pid":3,"state":"live","labels":{"herdr.space":"work","herdr.tab":"c","herdr.tab.order":"3"},"cwd":"/w"},
+ {"address":"t4","pid":4,"state":"live","labels":{"herdr.space":"work","herdr.tab":"d","herdr.tab.order":"7"},"cwd":"/w"},
+ {"address":"t5","pid":5,"state":"live","labels":{"herdr.space":"work","herdr.tab":"e","herdr.tab.order":"4"},"cwd":"/w"},
+ {"address":"t6","pid":6,"state":"live","labels":{"herdr.space":"work","herdr.tab":"f","herdr.tab.order":"6"},"cwd":"/w"},
+ {"address":"t7","pid":7,"state":"live","labels":{"herdr.space":"work","herdr.tab":"g","herdr.tab.order":"5"},"cwd":"/w"}
+ ]`
+	doc := `{"value":{"spaces":[{"id":"work","name":"work","folder":"/w","tabs":[{"id":"a","name":"a"},{"id":"b","name":"b"},{"id":"c","name":"c"},{"id":"d","name":"d"},{"id":"e","name":"e"},{"id":"f","name":"f"},{"id":"g","name":"g"}]}]}}`
+	tabs, err := scriptedCore(t, terminals, doc).TabList(t.Context())
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(got, want) {
+	want := []placed{
+		{"work", "a", 1}, {"work", "b", 2}, {"work", "c", 3},
+		{"work", "d", 4}, {"work", "e", 5}, {"work", "f", 6}, {"work", "g", 7},
+	}
+	if got := placedTabs(tabs); !reflect.DeepEqual(got, want) {
 		t.Fatalf("tabs:\n got %+v\nwant %+v", got, want)
 	}
+}
+
+// Tabs with no document entry keep the previous placement by herdr.tab.order:
+// the least value among a tab's terminals first, unusable labels last.
+func TestTabListOrdersTabsWithoutDocumentByLabels(t *testing.T) {
+	t.Run("no document at all", func(t *testing.T) {
+		terminals := `[
+ {"address":"t1","pid":1,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"early","herdr.tab.order":"1"},"cwd":"/h"},
+ {"address":"t2","pid":2,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"early","herdr.tab.order":"5"},"cwd":"/h"},
+ {"address":"t3","pid":3,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"late","herdr.tab.order":"2"},"cwd":"/h"},
+ {"address":"t4","pid":4,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"junk","herdr.tab.order":"x"},"cwd":"/h"}
+ ]`
+		tabs, err := scriptedCore(t, terminals, "").TabList(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []placed{
+			{"herd", "early", 1}, {"herd", "late", 2}, {"herd", "junk", 3},
+		}
+		if got := placedTabs(tabs); !reflect.DeepEqual(got, want) {
+			t.Fatalf("tabs:\n got %+v\nwant %+v", got, want)
+		}
+	})
+	t.Run("tab missing from the document", func(t *testing.T) {
+		terminals := `[
+ {"address":"t1","pid":1,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"a","herdr.tab.order":"9"},"cwd":"/h"},
+ {"address":"t2","pid":2,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"b","herdr.tab.order":"4"},"cwd":"/h"},
+ {"address":"t3","pid":3,"state":"live","labels":{"herdr.space":"herd","herdr.tab":"c","herdr.tab.order":"1"},"cwd":"/h"}
+ ]`
+		doc := `{"value":{"spaces":[{"id":"herd","name":"Herd","folder":"/h","tabs":[{"id":"a","name":"a"},{"id":"b","name":"b"}]}]}}`
+		tabs, err := scriptedCore(t, terminals, doc).TabList(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []placed{
+			{"herd", "a", 1}, {"herd", "b", 2}, {"herd", "c", 3},
+		}
+		if got := placedTabs(tabs); !reflect.DeepEqual(got, want) {
+			t.Fatalf("tabs:\n got %+v\nwant %+v", got, want)
+		}
+	})
 }
